@@ -1,10 +1,13 @@
 #include "aster/accounting.hpp"
+#include "aster/training.hpp"
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
+#include <memory>
 
 namespace nb = nanobind;
 using Input = nb::ndarray<nb::numpy, const double, nb::ndim<2>, nb::c_contig, nb::device::cpu>;
 using Output = nb::ndarray<nb::numpy, double, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
+using VectorInput = nb::ndarray<nb::numpy, const double, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
 
 NB_MODULE(_core, module) {
     module.attr("__version__") = ASTER_NATIVE_VERSION;
@@ -13,8 +16,15 @@ NB_MODULE(_core, module) {
         result["compiler"] = __VERSION__;
         result["build_type"] = ASTER_BUILD_TYPE;
         result["flags"] = ASTER_BUILD_FLAGS;
+        result["source_files"] = ASTER_SOURCE_FILES;
+        result["source_sha256"] = ASTER_SOURCE_SHA256;
         result["precision"] = "float64";
         result["fp_contract"] = "off";
+#ifdef ASTER_USE_ACCELERATE
+        result["training_math"] = "Accelerate/vForce";
+#else
+        result["training_math"] = "C++ standard library";
+#endif
         return result;
     });
     module.def("_hedge_pnl_into", [](Input prices, Input holdings,
@@ -40,4 +50,28 @@ NB_MODULE(_core, module) {
         .def("finish", &aster::Ledger::finish, nb::arg("terminal_price"))
         .def("reset", &aster::Ledger::reset, nb::arg("initial_price"), nb::arg("cost_rate"))
         .def("result", &aster::Ledger::result);
+    nb::class_<aster::TrainingWorkspace>(module, "_TrainingWorkspace")
+        .def(nb::init<std::size_t, std::size_t, std::size_t>())
+        .def("evaluate", [](aster::TrainingWorkspace& ws, Input prices, Input w1,
+                            VectorInput b1, VectorInput w2, VectorInput b2, double strike,
+                            double normalization, double capital, double cost_rate, double reg) {
+            if (prices.shape(0) != ws.paths() || prices.shape(1) != ws.steps() + 1 ||
+                w1.shape(0) != 2 || w1.shape(1) != ws.width())
+                throw std::invalid_argument("Training array shapes do not match the workspace");
+            const auto n = ws.gradient_size();
+            auto output = std::make_unique<double[]>(n);
+            double loss;
+            {
+                nb::gil_scoped_release release;
+                loss = ws.loss_and_gradient({prices.data(), prices.size()},
+                    {{w1.data(), w1.size()}, {b1.data(), b1.size()},
+                     {w2.data(), w2.size()}, {b2.data(), b2.size()}},
+                    {strike, normalization, capital, cost_rate, reg}, {output.get(), n});
+            }
+            nb::capsule owner(output.get(), [](void* p) noexcept { delete[] static_cast<double*>(p); });
+            auto* data = output.release();
+            return nb::make_tuple(loss, Output(data, {n}, owner));
+        }, nb::arg("prices").noconvert(), nb::arg("w1").noconvert(), nb::arg("b1").noconvert(),
+           nb::arg("w2").noconvert(), nb::arg("b2").noconvert(), nb::arg("strike"),
+           nb::arg("normalization"), nb::arg("capital"), nb::arg("cost_rate"), nb::arg("regularization"));
 }

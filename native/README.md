@@ -1,8 +1,9 @@
-# Optional native accounting library
+# Optional C++ library for hedging
 
 This C++20 library calculates profit and loss, trading costs, and turnover in
 64-bit floating point. Use `hedge_pnl` for a batch of price paths or `Ledger`
-for one trade at a time. The core Python library runs without a compiler.
+for one trade at a time. `TrainingWorkspace` computes the training loss and
+gradients for the neural hedge. The core Python library runs without a compiler.
 
 ```bash
 python -m pip install ./native
@@ -41,6 +42,33 @@ Successful C++ ledger updates allocate no heap memory. Calling the ledger from
 Python adds interpreter overhead and creates Python objects for return values. An invalid event
 leaves the ledger unchanged. `finish` closes the position and charges the final
 trading cost once. Call `reset(initial_price, cost_rate)` before reusing the ledger.
+
+## CPU training
+
+From the repository root, install the benchmark dependencies and the native
+package, then run the hedging example with `--backend native`.
+
+```bash
+python -m pip install -e '.[benchmark]'
+python -m pip install ./native
+python -m examples.hedging --backend native --workers 1 --configs 4 --output results/native-hedging
+```
+
+The C++ code computes the regularized loss and its derivatives in 64-bit
+floating point. The training loop still uses NumPy to generate price paths,
+update weights with Adam, and evaluate the trained model.
+
+`TrainingWorkspace(batch_paths, steps, width)` allocates scratch buffers once
+and processes up to 32 paths at a time. Its `loss_and_gradient` method takes
+the parameter dictionary, the price array, and five keyword arguments. Pass
+`strike`, `normalization` for log moneyness, `capital` for the initial hedge,
+`cost_rate`, and `regularization`. The returned gradients belong to that call
+and remain valid when the workspace processes another batch. The input arrays
+must be aligned, C-contiguous float64 and remain stable during the call.
+
+On macOS, the kernel uses Apple's Accelerate library for logarithms, hyperbolic
+tangents, and exponentials. Other platforms use the C++ standard library.
+`build_info()["training_math"]` reports which implementation was compiled.
 
 ## Standalone build
 

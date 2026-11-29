@@ -12,7 +12,14 @@ from aster_hpo.storage import SQLiteStore
 
 from .common import create_experiment, environment, write_json
 from .financial_report import regenerate
-from .hedging import HedgingObjective, Market, hedging_pool, validate_backend
+from .hedging import (
+    BACKENDS,
+    HedgingObjective,
+    Market,
+    hedging_pool,
+    native_training_identity,
+    validate_backend,
+)
 from .protocol import digest, freeze_protocol, source_fingerprint
 
 
@@ -94,6 +101,8 @@ def run_study(protocol_path, output, *, resume=False, progress=False):
         from .hedging_cuda import device_info
 
         backend_identity = {**device_info(), "implementation": backend}
+    elif backend == "native":
+        backend_identity = native_training_identity()
     if resume:
         manifest = json.loads((output / "manifest.json").read_text())
         if manifest["protocol_sha256"] != checksum:
@@ -101,7 +110,7 @@ def run_study(protocol_path, output, *, resume=False, progress=False):
         current = environment()
         previous = manifest["environment"]
         if manifest.get("backend_identity") != backend_identity:
-            raise ValueError("Resume CUDA backend identity differs")
+            raise ValueError("Resume backend identity differs")
         for field in ("python", "platform", "machine", "cpu_model"):
             if current[field] != previous[field]:
                 raise ValueError(f"Resume environment differs: {field}")
@@ -173,7 +182,7 @@ def main():
     freeze.add_argument("--workers", type=int, default=4)
     freeze.add_argument("--configs", type=int, default=6)
     freeze.add_argument("--audits", type=int, default=8)
-    freeze.add_argument("--backend", choices=("numpy", "cuda", "cuda_eager"), default="numpy")
+    freeze.add_argument("--backend", choices=BACKENDS, default="numpy")
     execute = commands.add_parser("run")
     execute.add_argument("--protocol", type=Path, required=True)
     execute.add_argument("--output", type=Path, required=True)

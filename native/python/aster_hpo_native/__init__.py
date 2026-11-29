@@ -1,4 +1,4 @@
-"""Strict NumPy interfaces to the optional C++ accounting library."""
+"""NumPy interfaces to the optional C++ accounting and training library."""
 
 import math
 from numbers import Real
@@ -9,7 +9,7 @@ from . import _core
 from ._core import Accounting, Ledger, build_info
 
 __version__ = _core.__version__
-__all__ = ["Accounting", "Ledger", "build_info", "hedge_pnl", "hedge_pnl_into"]
+__all__ = ["Accounting", "Ledger", "TrainingWorkspace", "build_info", "hedge_pnl", "hedge_pnl_into"]
 
 
 def _array(value, dimensions, name, *, writable=False):
@@ -35,6 +35,44 @@ def _inputs(prices, holdings, cost_rate):
     if not math.isfinite(cost_rate) or cost_rate < 0:
         raise ValueError("cost_rate must be finite and nonnegative")
     return prices, holdings, cost_rate
+
+
+class TrainingWorkspace:
+    """Reuse float64 scratch space across batches of a fixed shape."""
+
+    def __init__(self, batch_paths, steps, width):
+        if any(type(n) is not int or n < 1 for n in (batch_paths, steps, width)):
+            raise ValueError("batch_paths, steps, and width must be positive integers")
+        self._core = _core._TrainingWorkspace(batch_paths, steps, width)
+        self._width = width
+
+    def loss_and_gradient(
+        self, parameters, paths, *, strike, normalization, capital, cost_rate, regularization
+    ):
+        """Return the regularized loss and fresh gradients for w1, b1, w2 and b2.
+
+        Inputs must remain stable during the call. Later calls on the same workspace
+        may reuse the scratch space without changing previously returned gradients.
+        """
+        width = self._width
+        loss, packed = self._core.evaluate(
+            _array(paths, 2, "paths"),
+            _array(parameters["w1"], 2, "w1"),
+            _array(parameters["b1"], 1, "b1"),
+            _array(parameters["w2"], 1, "w2"),
+            _array(parameters["b2"], 1, "b2"),
+            strike,
+            normalization,
+            capital,
+            cost_rate,
+            regularization,
+        )
+        return loss, {
+            "w2": packed[3 * width : 4 * width],
+            "b2": packed[4 * width :],
+            "w1": packed[: 2 * width].reshape(2, width),
+            "b1": packed[2 * width : 3 * width],
+        }
 
 
 def hedge_pnl(prices, holdings, *, cost_rate):

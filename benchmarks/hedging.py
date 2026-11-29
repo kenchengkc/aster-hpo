@@ -5,8 +5,10 @@ bounded positions; costs on opening, rebalancing, and terminal liquidation.
 This workload is inspired by Deep Hedging, not a reproduction of its full model.
 """
 
+import hashlib
 import math
 from dataclasses import asdict, dataclass
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -139,10 +141,71 @@ def loss_and_gradient(parameters, paths, market, *, regularization):
     return loss, gradients
 
 
+BACKENDS = ("numpy", "numpy_reuse", "native", "cuda", "cuda_eager")
+
+
 def validate_backend(backend):
-    if not isinstance(backend, str) or backend not in ("numpy", "cuda", "cuda_eager"):
-        raise ValueError("backend must be 'numpy', 'cuda', or 'cuda_eager'")
+    if not isinstance(backend, str) or backend not in BACKENDS:
+        raise ValueError(f"backend must be one of {', '.join(BACKENDS)}")
     return backend
+
+
+def _native_training():
+    try:
+        import aster_hpo_native as native
+
+        if not hasattr(native, "TrainingWorkspace"):
+            raise ImportError("Installed extension predates CPU training support")
+    except ImportError as error:
+        raise RuntimeError(
+            "Build the CPU training extension with 'pip install ./native'"
+        ) from error
+    return native
+
+
+def native_training_identity():
+    """Verify that the installed trainer was built from this checkout."""
+    native = _native_training()
+    build = native.build_info()
+    root = Path(__file__).resolve().parents[1] / "native"
+    sources = build.get("source_files", "")
+    digest = hashlib.sha256()
+    for name in filter(None, sources.split(",")):
+        digest.update(hashlib.sha256((root / name).read_bytes()).hexdigest().encode("ascii"))
+    wrapper = Path(native.__file__).read_bytes()
+    if (
+        digest.hexdigest() != build.get("source_sha256")
+        or wrapper != (root / "python/aster_hpo_native/__init__.py").read_bytes()
+    ):
+        raise ValueError(
+            "Rebuild the native training extension from this checkout with 'pip install ./native'"
+        )
+    return {
+        "version": native.__version__,
+        "build": build,
+        "binary_sha256": hashlib.sha256(Path(native._core.__file__).read_bytes()).hexdigest(),
+        "wrapper_sha256": hashlib.sha256(wrapper).hexdigest(),
+    }
+
+
+def _training_step(backend, market, width, regularization):
+    if backend == "numpy":
+        return partial(loss_and_gradient, market=market, regularization=regularization)
+    if backend == "numpy_reuse":
+        from .hedging_numpy_reuse import TrainingWorkspace
+    elif backend == "native":
+        TrainingWorkspace = _native_training().TrainingWorkspace
+    else:
+        raise ValueError(f"Unknown CPU training backend: {backend}")
+    workspace = TrainingWorkspace(market.batch_paths, market.steps, width)
+    return partial(
+        workspace.loss_and_gradient,
+        strike=market.strike,
+        normalization=max(market.volatility * math.sqrt(market.maturity), 1e-3),
+        capital=call_price(market),
+        cost_rate=market.transaction_cost,
+        regularization=regularization,
+    )
 
 
 def validate_config(config):
@@ -162,8 +225,9 @@ def validate_config(config):
     return width, learning_rate, regularization
 
 
-def train_policy(config, replication, market):
+def train_policy(config, replication, market, *, backend="numpy"):
     width, learning_rate, regularization = validate_config(config)
+    step = _training_step(backend, market, width, regularization)
     initialization, training = np.random.SeedSequence(replication.training_seed).spawn(2)
     parameters = initialize(width, np.random.default_rng(initialization))
     rng = np.random.default_rng(training)
@@ -171,9 +235,7 @@ def train_policy(config, replication, market):
     second = {name: np.zeros_like(value) for name, value in parameters.items()}
     for epoch in range(1, market.epochs + 1):
         paths = simulate_paths(market, market.batch_paths, rng)
-        loss, gradients = loss_and_gradient(
-            parameters, paths, market, regularization=regularization
-        )
+        loss, gradients = step(parameters, paths)
         if not math.isfinite(loss) or any(not np.isfinite(g).all() for g in gradients.values()):
             raise FloatingPointError("Non-finite training outcome")
         norm = math.sqrt(sum(float(np.sum(g**2)) for g in gradients.values()))
@@ -217,7 +279,7 @@ class HedgingObjective:
             from .hedging_cuda import evaluate
 
             return evaluate(config, replication, self.market, eager=self.backend == "cuda_eager")
-        parameters = train_policy(config, replication, self.market)
+        parameters = train_policy(config, replication, self.market, backend=self.backend)
         paths = simulate_paths(
             self.market,
             self.market.evaluation_paths,

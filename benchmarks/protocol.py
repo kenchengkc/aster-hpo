@@ -22,6 +22,7 @@ def digest(value):
 def source_fingerprint(*, root=None):
     root = Path(__file__).resolve().parents[1] if root is None else Path(root)
     sources = {*root.glob("src/aster_hpo/*.py"), *root.glob("benchmarks/*.py")}
+    sources.update(root.glob("native/python/**/*.py"))
     for directory in ("cuda", "native/src", "native/include"):
         sources.update(
             path
@@ -35,7 +36,11 @@ def source_fingerprint(*, root=None):
         )
     sources.update(
         path
-        for path in (root / "cuda/CMakeLists.txt", root / "native/CMakeLists.txt")
+        for path in (
+            root / "cuda/CMakeLists.txt",
+            root / "native/CMakeLists.txt",
+            root / "native/pyproject.toml",
+        )
         if path.exists()
     )
     return digest({str(path.relative_to(root)): path.read_text() for path in sorted(sources)})

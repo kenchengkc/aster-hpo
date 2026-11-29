@@ -169,3 +169,34 @@ def test_eager_cuda_reference_is_explicit_and_serializable():
     from benchmarks.hedging_cuda import train_policy_eager
 
     assert callable(train_policy_eager)
+
+
+@pytest.mark.parametrize("backend", ["numpy_reuse", "native"])
+def test_cpu_training_matches_reference_after_multiple_updates(backend):
+    from aster_hpo import Replication
+    from benchmarks.hedging import HedgingObjective, Market, train_policy
+
+    if backend == "native":
+        pytest.importorskip("aster_hpo_native")
+    config = {"width": 5, "learning_rate": 0.017, "regularization": 0.002}
+    rep = Replication.create(33, config, 1, "audit", True)
+    market = Market(epochs=11, batch_paths=17, evaluation_paths=29, steps=7)
+    reference = train_policy(config, rep, market)
+    candidate = train_policy(config, rep, market, backend=backend)
+    for name in reference:
+        np.testing.assert_allclose(candidate[name], reference[name], rtol=1e-9, atol=1e-11)
+    metrics = HedgingObjective(market, backend=backend).evaluate(config, rep)
+    assert metrics == pytest.approx(HedgingObjective(market).evaluate(config, rep), abs=1e-11)
+
+
+def test_requesting_native_training_without_extension_reports_install_command(monkeypatch):
+    import sys
+
+    from aster_hpo import Replication
+    from benchmarks.hedging import HedgingObjective, Market
+
+    monkeypatch.setitem(sys.modules, "aster_hpo_native", None)
+    config = {"width": 3, "learning_rate": 0.01, "regularization": 0}
+    rep = Replication.create(21, config, 0, "search", True)
+    with pytest.raises(RuntimeError, match=r"pip install ./native"):
+        HedgingObjective(Market(epochs=1), backend="native").evaluate(config, rep)

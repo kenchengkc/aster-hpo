@@ -61,6 +61,8 @@ def source_identity():
     """Fingerprint Python and native sources, including the shared CUDA header."""
     paths = set(ROOT.glob("src/aster_hpo/*.py")) | set(ROOT.glob("benchmarks/*.py"))
     paths.add(ROOT / "pyproject.toml")
+    paths.add(ROOT / "native/pyproject.toml")
+    paths.update(ROOT.glob("native/python/**/*.py"))
     for directory in (ROOT / "cuda", ROOT / "native"):
         paths.update(
             path
@@ -417,11 +419,18 @@ def campaign(request):
             backend["device"] = hedging_cuda.device_info()
             backend["implementation"] = "eager" if job["backend"] == "cuda_eager" else "optimized"
             synchronize = hedging_cuda.synchronize
-        elif job["backend"] != "numpy":
+        elif job["backend"] == "native":
+            from .hedging import native_training_identity
+
+            backend.update(native_training_identity())
+        elif job["backend"] not in ("numpy", "numpy_reuse"):
             raise ValueError(f"Unknown backend: {job['backend']}")
         market = Market(**protocol["markets"][job["workload"]])
         objective = HedgingObjective(market, folder / "metrics", backend=job["backend"])
-        backend["environment"] = _backend_environment()
+        if protocol.get("backends") and not any(b.startswith("cuda") for b in protocol["backends"]):
+            backend["environment"] = environment()
+        else:
+            backend["environment"] = _backend_environment()
         synchronize()
         timings["backend_setup_seconds"] = time.perf_counter() - wall_start
         settings = {
@@ -858,6 +867,15 @@ def run(output, *, progress=False, include_eager=False):
         "child_thread_environment": {name: "1" for name in THREAD_VARIABLES},
     }
     write_json(output / "manifest.json", manifest)
+    records = run_campaigns(output, protocol, source, jobs, progress=progress)
+    summary = summarize(records, protocol)
+    write_json(output / "summary.json", summary)
+    validate_summary(summary)
+    return summary
+
+
+def run_campaigns(output, protocol, source, jobs, *, progress=False):
+    """Run each campaign in a fresh interpreter and verify its records before continuing."""
     for job in jobs:
         folder = output / "campaigns" / job["id"]
         write_json(
@@ -865,6 +883,9 @@ def run(output, *, progress=False, include_eager=False):
             {"job": job, "protocol": protocol, "source": source, "folder": str(folder)},
         )
     child_env = {**os.environ, **{name: "1" for name in THREAD_VARIABLES}}
+    child_env["PYTHONPATH"] = os.pathsep.join(
+        filter(None, [str(ROOT / "src"), child_env.get("PYTHONPATH")])
+    )
     records = []
     for index, job in enumerate(jobs, 1):
         folder = output / "campaigns" / job["id"]
@@ -904,17 +925,14 @@ def run(output, *, progress=False, include_eager=False):
         record = _read(folder / "record.json")
         record["timings"] = _read(folder / "timing.json")
         record["process_seconds"] = process_seconds
-        if record["source_sha256"] != source["sha256"]:
-            raise ValueError("Campaign source identity differs from frozen manifest")
+        if record["job"] != job or record["source_sha256"] != source["sha256"]:
+            raise ValueError("Campaign job or source identity differs from frozen manifest")
         validate_record(record, protocol, folder=folder)
         records.append(record)
         if progress:
             print(f"Campaign {index}/{len(jobs)}: {job['id']}", flush=True)
     write_json(output / "records.json", records)
-    summary = summarize(records, protocol)
-    write_json(output / "summary.json", summary)
-    validate_summary(summary)
-    return summary
+    return records
 
 
 def main(argv=None):

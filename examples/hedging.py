@@ -9,7 +9,7 @@ from pathlib import Path
 from aster_hpo import FullBudget, ReplicationRace, Study, audit
 from aster_hpo.runtime import thread_limits
 from benchmarks.common import create_experiment, write_json
-from benchmarks.hedging import HedgingObjective, Market, hedging_pool
+from benchmarks.hedging import BACKENDS, HedgingObjective, Market, hedging_pool
 
 
 def main():
@@ -21,7 +21,7 @@ def main():
     parser.add_argument("--epochs", type=int, default=64)
     parser.add_argument("--batch-paths", type=int, default=128)
     parser.add_argument("--evaluation-paths", type=int, default=2048)
-    parser.add_argument("--backend", choices=("numpy", "cuda", "cuda_eager"), default="numpy")
+    parser.add_argument("--backend", choices=BACKENDS, default="numpy")
     args = parser.parse_args()
     if args.backend.startswith("cuda") and args.workers != 1:
         parser.error("CUDA on one GPU requires --workers 1")
