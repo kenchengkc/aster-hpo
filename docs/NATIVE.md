@@ -35,6 +35,11 @@ while the native function releases the Python interpreter lock.
 
 ## Measure the boundaries
 
+For CPU training, `python -m benchmarks.cpu_training --output results/cpu-training`
+times the original NumPy trainer, NumPy with reusable arrays, and C++ on the same
+searches and audits. The separate step benchmark times the loss and gradients
+on fixed inputs. [CPU training results and reproduction commands](evidence/cpu-training-2026-11-28/README.md)
+
 ```bash
 python -m benchmarks.native_performance results/native-comparison \
   --standalone build/native/accounting_bench --objective

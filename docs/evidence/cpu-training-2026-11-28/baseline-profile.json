@@ -1,0 +1,28 @@
+{
+  "revision": "5acf04fe0c6336eaa89091027087c1c61589bf7d",
+  "platform": "macOS-26.4-arm64-arm-64bit",
+  "python": "3.11.5",
+  "numpy": "2.4.1",
+  "width": 8,
+  "epochs": 256,
+  "batch_paths": 256,
+  "evaluation_paths": 2048,
+  "steps": 12,
+  "root_seed": 1000,
+  "phase": "pilot",
+  "replication": 0,
+  "learning_rate": 0.03,
+  "regularization": 0.0001,
+  "numeric_threads": 1,
+  "warmups": 1,
+  "profiled_calls": 1,
+  "objective_mse": 0.0005178957714139561,
+  "total_seconds": 0.09274545800000002,
+  "cumulative_seconds": {
+    "loss_and_gradient": 0.075636591,
+    "train_policy": 0.091125834,
+    "simulate_paths": 0.006990753000000001,
+    "hedge_pnl": 0.005602407,
+    "_forward": 0.035632091000000005
+  }
+}

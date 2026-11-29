@@ -44,6 +44,8 @@ remain future work; see the
 
 - [x] Explicit reusable managed workers across independent studies and audits;
   [repeated GPU/CPU comparison](docs/PERSISTENT_BENCHMARK.md) prepared, measurements pending.
+- [x] C++20 training loss and gradients, with a NumPy buffer-reuse comparison and
+  [matched CPU search and audit timings](docs/evidence/cpu-training-2026-11-28/README.md).
 - [ ] Measured CPU-time budgets and broader system-level resource accounting.
 - [ ] Distributed execution and durable multi-machine coordination.
 - [ ] Schema migrations and a public event-replay API.

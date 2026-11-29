@@ -61,6 +61,8 @@ The search selects the lowest average loss among candidates that reached the fin
 
 **C++20 accounting.** The optional C++ library computes profit and loss, transaction costs, and turnover from prices and positions. It handles opening a position, rebalancing it, and closing it. Python callers can process a batch of paths, supply their own output arrays, or use `Ledger` to update a position one time step at a time. Install it with `python -m pip install ./native` on a system with a C++20 compiler and CMake 3.20 or later. [C++ and NumPy API](native/README.md)
 
+**CPU training.** After installing the C++ library, add `--backend native` to the hedging example to compute the training loss and gradients in C++. Use `--backend numpy_reuse` to run the NumPy version that reuses working arrays between training steps. Both use the same simulated prices, Adam optimizer, and evaluation code as the default NumPy trainer. [CPU training comparison](docs/evidence/cpu-training-2026-11-28/README.md)
+
 **CUDA training and evaluation.** The CPU and GPU versions use the same random inputs and starting weights. The CUDA version uploads them once per evaluation and keeps prices, positions, gradients, and model updates on the GPU. For small training batches it groups operations into four kernel launches per training step. The CPU version uses NumPy by default. [CUDA implementation and setup](docs/CUDA_WORKFLOW.md)
 
 These commands run the hedging example on one NVIDIA GPU with CUDA 13.
@@ -71,6 +73,8 @@ python -m examples.hedging --backend cuda --workers 1 --configs 4 --output resul
 ```
 
 ## Benchmark results
+
+**CPU training.** On an Apple M5 with one worker, the larger hedging search and audit took a median of **8.913 s with NumPy**, **5.791 s with NumPy reusing arrays**, and **2.873 s with C++**. Across three matched seeds, C++ was 3.06× faster than original NumPy and 1.93× faster than NumPy with reused arrays. All three selected the same settings for each seed. [Measurements and commands](docs/evidence/cpu-training-2026-11-28/README.md)
 
 **CPU search.** On an Apple M5 with four workers, racing used **52.3% fewer runs** than a fixed-budget search in the simulated options market (25.75 on average versus 54). Across 20 random seeds, the median search speedup was **1.43×**, excluding the final audit. For every seed, both methods picked the same settings and got the same audit result. The study covered one market. [CPU results and limitations](docs/RESULTS.md) · [Reproduction instructions](docs/BENCHMARKING.md)
 

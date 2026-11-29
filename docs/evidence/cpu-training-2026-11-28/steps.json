@@ -1,0 +1,267 @@
+{
+  "scope": "Warmed loss and gradients. Excludes setup, path generation and Adam.",
+  "seed": 12345,
+  "warmup_calls_per_backend": 3,
+  "numerical_threads": 1,
+  "rtol": 1e-10,
+  "atol": 1e-12,
+  "source_sha256": "9302c809abbab3dc60f6fd3574d0bbc6a2a330f4ffb0321f7e6ee5f7a93fb265",
+  "environment": {
+    "revision": "c1fca9785ba030d5a4c4074c8de72cb6c327dbce",
+    "dirty": false,
+    "python": "3.11.5",
+    "platform": "macOS-26.4-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "cpu_model": "Apple M5",
+    "dependencies": {
+      "aster-hpo": "0.3.0",
+      "numpy": "2.4.1",
+      "scipy": "1.17.0",
+      "matplotlib": "3.10.8",
+      "threadpoolctl": "3.6.0"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    }
+  },
+  "native": {
+    "version": "0.2.0",
+    "build": {
+      "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+      "build_type": "Release",
+      "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+      "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/training.hpp,src/accounting.cpp,src/bindings.cpp,src/training.cpp",
+      "source_sha256": "aa7d5d2f3d5366f6365c9b4b56b244c2a5aad9026d51104aa467a8d23c4956d5",
+      "precision": "float64",
+      "fp_contract": "off",
+      "training_math": "Accelerate/vForce"
+    },
+    "binary_sha256": "9bcd96fb9d527895d33f662cb4e53f5cd1fb91bf52c740ac83acaf49db0a0b91",
+    "wrapper_sha256": "3b67f089eb7929e6c3a330c13eae587054bcd6a3e79fcd084f8f609eeeef3847"
+  },
+  "workloads": [
+    {
+      "batch_paths": 128,
+      "steps": 12,
+      "width": 8,
+      "regularization": 0.0001,
+      "calls_per_timed_batch": 40,
+      "reference_loss": 0.006035282117322069,
+      "max_absolute_error": {
+        "numpy": {
+          "loss": 0.0,
+          "w2": 0.0,
+          "b2": 0.0,
+          "w1": 0.0,
+          "b1": 0.0
+        },
+        "numpy_reuse": {
+          "loss": 0.0,
+          "w2": 0.0,
+          "b2": 0.0,
+          "w1": 0.0,
+          "b1": 0.0
+        },
+        "native": {
+          "loss": 2.6020852139652106e-18,
+          "w2": 1.734723475976807e-18,
+          "b2": 5.204170427930421e-18,
+          "w1": 5.421010862427522e-20,
+          "b1": 4.0657581468206416e-20
+        }
+      },
+      "samples": [
+        {
+          "order": [
+            "native",
+            "numpy_reuse",
+            "numpy"
+          ],
+          "ns_per_call": {
+            "native": 45105.2,
+            "numpy_reuse": 140242.7,
+            "numpy": 160222.9
+          }
+        },
+        {
+          "order": [
+            "numpy_reuse",
+            "native",
+            "numpy"
+          ],
+          "ns_per_call": {
+            "numpy_reuse": 128892.7,
+            "native": 44654.175,
+            "numpy": 161540.625
+          }
+        },
+        {
+          "order": [
+            "numpy",
+            "native",
+            "numpy_reuse"
+          ],
+          "ns_per_call": {
+            "numpy": 152425.0,
+            "native": 44578.125,
+            "numpy_reuse": 136794.775
+          }
+        },
+        {
+          "order": [
+            "numpy_reuse",
+            "numpy",
+            "native"
+          ],
+          "ns_per_call": {
+            "numpy_reuse": 127586.45,
+            "numpy": 154310.425,
+            "native": 44436.45
+          }
+        },
+        {
+          "order": [
+            "numpy",
+            "numpy_reuse",
+            "native"
+          ],
+          "ns_per_call": {
+            "numpy": 158148.95,
+            "numpy_reuse": 129577.075,
+            "native": 44715.625
+          }
+        },
+        {
+          "order": [
+            "native",
+            "numpy",
+            "numpy_reuse"
+          ],
+          "ns_per_call": {
+            "native": 44059.375,
+            "numpy": 161821.875,
+            "numpy_reuse": 127475.0
+          }
+        }
+      ],
+      "median_ns_per_call": {
+        "numpy": 159185.925,
+        "numpy_reuse": 129234.8875,
+        "native": 44616.15
+      }
+    },
+    {
+      "batch_paths": 4096,
+      "steps": 12,
+      "width": 8,
+      "regularization": 0.0001,
+      "calls_per_timed_batch": 5,
+      "reference_loss": 0.0050724044398885865,
+      "max_absolute_error": {
+        "numpy": {
+          "loss": 0.0,
+          "w2": 0.0,
+          "b2": 0.0,
+          "w1": 0.0,
+          "b1": 0.0
+        },
+        "numpy_reuse": {
+          "loss": 0.0,
+          "w2": 0.0,
+          "b2": 0.0,
+          "w1": 0.0,
+          "b1": 0.0
+        },
+        "native": {
+          "loss": 7.806255641895632e-18,
+          "w2": 2.6020852139652106e-18,
+          "b2": 4.553649124439119e-18,
+          "w1": 2.710505431213761e-20,
+          "b1": 2.710505431213761e-20
+        }
+      },
+      "samples": [
+        {
+          "order": [
+            "numpy_reuse",
+            "numpy",
+            "native"
+          ],
+          "ns_per_call": {
+            "numpy_reuse": 3454833.2,
+            "numpy": 5751050.0,
+            "native": 1382791.6
+          }
+        },
+        {
+          "order": [
+            "numpy",
+            "numpy_reuse",
+            "native"
+          ],
+          "ns_per_call": {
+            "numpy": 5866225.0,
+            "numpy_reuse": 3862766.6,
+            "native": 1460383.4
+          }
+        },
+        {
+          "order": [
+            "native",
+            "numpy",
+            "numpy_reuse"
+          ],
+          "ns_per_call": {
+            "native": 1494791.8,
+            "numpy": 6167866.6,
+            "numpy_reuse": 3941541.6
+          }
+        },
+        {
+          "order": [
+            "numpy_reuse",
+            "native",
+            "numpy"
+          ],
+          "ns_per_call": {
+            "numpy_reuse": 3725558.4,
+            "native": 1702950.0,
+            "numpy": 8013341.6
+          }
+        },
+        {
+          "order": [
+            "native",
+            "numpy_reuse",
+            "numpy"
+          ],
+          "ns_per_call": {
+            "native": 1572950.0,
+            "numpy_reuse": 4195666.6,
+            "numpy": 6964208.2
+          }
+        },
+        {
+          "order": [
+            "numpy",
+            "native",
+            "numpy_reuse"
+          ],
+          "ns_per_call": {
+            "numpy": 6594066.8,
+            "native": 1552558.4,
+            "numpy_reuse": 4321650.0
+          }
+        }
+      ],
+      "median_ns_per_call": {
+        "numpy": 6380966.699999999,
+        "numpy_reuse": 3902154.1,
+        "native": 1523675.1
+      }
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "frozen_at": "2026-11-29T01:52:48.299529+00:00",
+  "protocol": {
+    "kind": "CPU training comparison",
+    "schema_version": 1,
+    "markets": {
+      "cpu": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 4096,
+        "evaluation_paths": 32768
+      }
+    },
+    "backends": [
+      "numpy",
+      "numpy_reuse",
+      "native"
+    ],
+    "seeds": [
+      31000,
+      31001,
+      31002
+    ],
+    "count": 4,
+    "checkpoints": [
+      4
+    ],
+    "audit_replications": 3,
+    "threads_per_worker": 1,
+    "closeness": {
+      "rtol": 1e-06,
+      "atol": 1e-08
+    }
+  },
+  "protocol_sha256": "ea08ef214177d6ba1f25b1117e519015546f91f8828bf3e2bdc508f9304dac38",
+  "environment": {
+    "revision": "c1fca9785ba030d5a4c4074c8de72cb6c327dbce",
+    "dirty": false,
+    "python": "3.11.5",
+    "platform": "macOS-26.4-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "cpu_model": "Apple M5",
+    "dependencies": {
+      "aster-hpo": "0.3.0",
+      "numpy": "2.4.1",
+      "scipy": "1.17.0",
+      "matplotlib": "3.10.8",
+      "threadpoolctl": "3.6.0"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    }
+  },
+  "source": {
+    "sha256": "9302c809abbab3dc60f6fd3574d0bbc6a2a330f4ffb0321f7e6ee5f7a93fb265",
+    "files": {
+      "benchmarks/__init__.py": "aafc3754aef47cc1bca13e9cd748513796585bc932ad23dea191cec8fa9432a4",
+      "benchmarks/analysis.py": "7332e500ce8639fab3f34578319e54ca26f7dab879326fbb2bcdbc8a815851f2",
+      "benchmarks/common.py": "707b5198a5e09348d8b93d2009e268a466cbf93879b3762e1ffe7f54361009a4",
+      "benchmarks/cpu_training.py": "d29f4f4ecbd7743c524407297622dc08bf3b1100c360a233a7c8db5cbfda41f6",
+      "benchmarks/cpu_training_step.py": "ff0ef64955a283505a0f45faa39d49b28d3c2ed56cae62e13ee18ce7e52899e8",
+      "benchmarks/cuda_workflow.py": "964d5254f51b76c524b603abe9bbfbf5ac4d62d1457f7d9fcde30710a155a073",
+      "benchmarks/diagnostics.py": "768d0aedbb78a0627d62b0a8c189f31f746a59ec64ef525db6656a97af07f8fd",
+      "benchmarks/financial_report.py": "031d6fc7a3d2abeba2da2499035aa8c8fc9518592f052ef8e06a5e42e8c4ff49",
+      "benchmarks/hedging.py": "aa5226d50031105963581bbc536a09d2334c85b2934bb07db03417d450213e05",
+      "benchmarks/hedging_cuda.py": "f22ddb62a29fb8d9f528adbea1d6ec2ffa3e820fb802b1a0ade8de41712459fa",
+      "benchmarks/hedging_cuda_fused.py": "961e5096e1fa8b13d866fd2b3bf6bfbc77bbdd9abbbe58c7a947c7ce5571a86d",
+      "benchmarks/hedging_numpy_reuse.py": "7a174bf588dd46cecdb53cc2041e8891bda01e8075194bf0af6bcd280684f9a8",
+      "benchmarks/native_performance.py": "01073803bb1d4cc69ac2fcc61e40298289186d188f4dc70c83b91fb424599ede",
+      "benchmarks/persistent_workflow.py": "ac91f7f6c64493cfd070790191f167135af2fe807fd3de01a7da0800aeea22d9",
+      "benchmarks/protocol.py": "bb0d0db9699d0725fa76976b20231350ceac325d6db50a00342e8578882f235c",
+      "benchmarks/study.py": "7ac308d27eebdc32752092434c94c67f0d223fad2b7a7bb4617541f8424183cd",
+      "benchmarks/study_plots.py": "4d49d4a985ab7544c568736abb7d506072041f6117511c1b343867ef763ad264",
+      "benchmarks/synthetic.py": "d513bcb432acde0d56ef94bda9c1114ebe62594ed4ecf862cb74cf095118021e",
+      "benchmarks/workflow_report.py": "9d7060e5ddb6d6e0c99fc13ee8bc3e0b7cb440e2164ef8b8afd34ecd8537f424",
+      "cuda/CMakeLists.txt": "2035e23ae3ab670a308e9b756ff58a2b91e855033be55604c696f8cd2419386c",
+      "cuda/build_metadata.hpp.in": "c67d1f632f5e3ddc048091c7b7e4f74b3915a8dadef803f3d0441404603922c7",
+      "cuda/hedge_accounting.cu": "4088bab5d24887fb13383fe220982e891e6b190b70c3359442f5cf22f86c109b",
+      "cuda/include/accounting_kernel.cuh": "7d190f977165979e3b6e71fe68dcd007091b4562012176a8612281103f434f46",
+      "cuda/include/comparison.hpp": "27d9af3d5168a2ee7a8476b984bfb814b3b8b28d38d8b40a25b6445ff3c718d3",
+      "cuda/include/hedging_training.cuh": "442941b492ad51979f9c1092985c7159488c0bc5db5fcc2f914f095b854cf4df",
+      "cuda/tests/test_comparison.cpp": "abdf44a6b7b4fdbf80dd9d199a55ee31a3b5685af884cf85a9a97d81f3ec74ec",
+      "native/CMakeLists.txt": "692c2d5c1cb768eb71ac6333e7132c4419f07c4e4abe48760879bd8835093b0b",
+      "native/benchmarks/accounting_bench.cpp": "efe7cc6d4c353c21dbe8bb02e3e776c10691ab1d98f0cc22f376a5faf0cc684c",
+      "native/include/aster/accounting.hpp": "dc5396220dc31a9eb5b92fb305d1c8f77df6a849f503936a6f0107f19ef2a37b",
+      "native/include/aster/training.hpp": "1a50f7f8015ce93e4f072341cf8dfd95bc9984809381c0ff4bea1f07803946cf",
+      "native/pyproject.toml": "a01148291fe48d03a8ba519b431e440f0a01d2a03344511061e8aa96d437af61",
+      "native/python/aster_hpo_native/__init__.py": "3b67f089eb7929e6c3a330c13eae587054bcd6a3e79fcd084f8f609eeeef3847",
+      "native/src/accounting.cpp": "b560f92c32c12cc3f7082370d76a7f5cc78f294e709de0cebcd8b01e9ca36025",
+      "native/src/bindings.cpp": "8eb67df7ccddf8d0b60eac53c1d96f7b59959f8e8339d10024b2f32659babb62",
+      "native/src/training.cpp": "2ec58db7807a04cc3a98a94ce65956d3a24cc7914143f1fa5017b196558abfba",
+      "native/tests/test_accounting.cpp": "65e957bc8382180beacc1055c17c2103b3c3fb7963ff934000c7ce18080da4f4",
+      "native/tests/test_training.cpp": "dc3b8759da1792dfb126d7b06acb2d19c59a25dabdfb1df0d288c729d18eb8ab",
+      "pyproject.toml": "555ec168c0a4d7b040f4f0a0d138ea6b1697482b65178be55415777b4a51253d",
+      "src/aster_hpo/__init__.py": "7136369c73f06b7db987978ca7cec906b147561fe10b086db7b5c29569a88a95",
+      "src/aster_hpo/_version.py": "56b5e91c3bb77ab933c25fd65eba883419bdc5691cc94cb9dc840e8f4e3674eb",
+      "src/aster_hpo/control.py": "f4abde14d76ad5e198e7aa11de45ad0063b903c1388c600b2186801de6d63324",
+      "src/aster_hpo/core.py": "5019d59e44c34fa679c7a460e869651f19a045222fdab88ad6347e71820d5c36",
+      "src/aster_hpo/runtime.py": "59f13b3c6c1850fd5af4eda0f5a970b73cc2b1cd8a24f0fb19953d1b7d5034ba",
+      "src/aster_hpo/schedulers.py": "814894e5d5d802850baf0addc12120d83e766bb9802b25b5453df7f96c19ab40",
+      "src/aster_hpo/space.py": "f00ea59ff5a238ce0b5e10722379f25711335cd96a786708e3af8e07345042d1",
+      "src/aster_hpo/storage.py": "e0ec034e69b3e56d73c737b590099201a6fbb8101ccbc5595cdb3be4512a86a6",
+      "src/aster_hpo/workers.py": "fa27c1f1257ff8a11192609d450a1c67ca9a17fefe1c4b67341186e7b6813725"
+    }
+  },
+  "native": {
+    "version": "0.2.0",
+    "build": {
+      "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+      "build_type": "Release",
+      "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+      "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/training.hpp,src/accounting.cpp,src/bindings.cpp,src/training.cpp",
+      "source_sha256": "aa7d5d2f3d5366f6365c9b4b56b244c2a5aad9026d51104aa467a8d23c4956d5",
+      "precision": "float64",
+      "fp_contract": "off",
+      "training_math": "Accelerate/vForce"
+    },
+    "binary_sha256": "9bcd96fb9d527895d33f662cb4e53f5cd1fb91bf52c740ac83acaf49db0a0b91",
+    "wrapper_sha256": "3b67f089eb7929e6c3a330c13eae587054bcd6a3e79fcd084f8f609eeeef3847"
+  },
+  "jobs": [
+    {
+      "id": "cpu-31000-numpy",
+      "workload": "cpu",
+      "seed": 31000,
+      "backend": "numpy",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31000-native",
+      "workload": "cpu",
+      "seed": 31000,
+      "backend": "native",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31000-numpy_reuse",
+      "workload": "cpu",
+      "seed": 31000,
+      "backend": "numpy_reuse",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31001-native",
+      "workload": "cpu",
+      "seed": 31001,
+      "backend": "native",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31001-numpy_reuse",
+      "workload": "cpu",
+      "seed": 31001,
+      "backend": "numpy_reuse",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31001-numpy",
+      "workload": "cpu",
+      "seed": 31001,
+      "backend": "numpy",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31002-numpy_reuse",
+      "workload": "cpu",
+      "seed": 31002,
+      "backend": "numpy_reuse",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31002-numpy",
+      "workload": "cpu",
+      "seed": 31002,
+      "backend": "numpy",
+      "scheduler": "full",
+      "workers": 1
+    },
+    {
+      "id": "cpu-31002-native",
+      "workload": "cpu",
+      "seed": 31002,
+      "backend": "native",
+      "scheduler": "full",
+      "workers": 1
+    }
+  ],
+  "child_thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1"
+  },
+  "timing": "One fresh process per search and its audit, with no objective warmup. Workflow time starts after reading the request and checking source hashes. It includes numerical imports, backend setup, training, evaluation, SQLite and result writes, and record verification. The parent process clock also covers the request read, initial source check, interpreter startup and exit, and final timing-file write. Speedups divide reference time by candidate time per seed before taking the median."
+}
