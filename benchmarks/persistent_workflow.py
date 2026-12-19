@@ -1,9 +1,9 @@
 """Repeated complete HPO workflows with direct, fresh and reused worker controls.
 
-Run ``python -m benchmarks.persistent_workflow run --output NEW_DIRECTORY``.
-The fixed protocol uses 48 fresh coordinator processes and 144 new workflows.
+Run ``python -m benchmarks.persistent_workflow run --include-native --output NEW_DIRECTORY``.
+The original 48 sequences compare NumPy and CUDA. Adding C++ gives 78 sequences.
 Each coordinator runs three searches and independent winner audits without warmup.
-CUDA is initialized only by the actual evaluating process inside the timed work.
+The device probe exits before timing. Each CUDA evaluator initializes its own context.
 """
 
 import argparse
@@ -46,16 +46,17 @@ _PROCESS_NONCE = uuid.uuid4().hex
 
 
 def _numerical_modules():
-    return [name for name in ("numpy", "cupy", "benchmarks.hedging_cuda") if name in sys.modules]
+    modules = ("numpy", "cupy", "benchmarks.hedging_cuda", "aster_hpo_native")
+    return [name for name in modules if name in sys.modules]
 
 
-def default_protocol():
+def default_protocol(*, include_native=False):
     """Freeze equal CPU persistence controls and the already persistent direct GPU."""
     # This runs in the untimed parent; child imports remain inside its first timer.
     from .hedging import Market
 
     tiny = asdict(Market())
-    return {
+    protocol = {
         "schema_version": 1,
         "kind": "Repeated complete hedging HPO workflows",
         "markets": {
@@ -90,11 +91,45 @@ def default_protocol():
             "interpreter already retains its CUDA context and process caches."
         ),
         "interpretation": (
-            "Three outer sequence processes are independent timing units. First-run, "
-            "subsequent-run and complete lifecycle costs are descriptive development evidence. "
-            "Reusable managed workers do not imply a universal improvement over direct CUDA."
+            "Each sequence contributes one independent timing sample per workload and variant. "
+            "Compare the first run, later runs, and total time through shutdown."
         ),
     }
+    if include_native:
+        protocol["variants"].extend(
+            {**variant, "backend": "native"}
+            for variant in list(protocol["variants"])
+            if variant["backend"] == "numpy"
+        )
+    return protocol
+
+
+def _freeze_protocol(*, include_native, smoke):
+    protocol = default_protocol(include_native=include_native)
+    if smoke:
+        # Exercise both CUDA training paths and all worker lifecycles before timing.
+        protocol["kind"] = "Smoke test only"
+        protocol["interpretation"] = "Check execution and numerical agreement only."
+        protocol["sequence_roots"] = protocol["sequence_roots"][:1]
+        protocol["checkpoints"] = [1]
+        protocol["audit_replications"] = 2
+        for market in protocol["markets"].values():
+            market["epochs"] = 1
+    if include_native:
+        from .hedging import native_training_identity
+
+        protocol["native"] = native_training_identity()
+    if any(v["backend"] == "cuda" for v in protocol["variants"]):
+        # Exit the probe before measurement so the launcher holds no GPU context.
+        probe = (
+            "import json\n"
+            "from benchmarks.hedging_cuda import device_info\n"
+            "print(json.dumps(device_info()))"
+        )
+        protocol["cuda_device"] = json.loads(
+            subprocess.check_output([sys.executable, "-c", probe], cwd=ROOT, text=True)
+        )
+    return protocol
 
 
 def _variant(job):
@@ -139,6 +174,10 @@ class ObservedObjective:
                 from .hedging_cuda import device_info
 
                 backend.update(device=device_info(), implementation="optimized")
+            elif self.objective.backend == "native":
+                from .hedging import native_training_identity
+
+                backend["native"] = native_training_identity()
             payload = {
                 "pid": os.getpid(),
                 "parent_pid": os.getppid(),
@@ -412,6 +451,7 @@ def validate_sequence(record, protocol, *, folder=None):
             if (
                 run["workflow_index"] != index
                 or run["folder"] != f"workflow-{index}"
+                or run["job"]["id"] != f"{job['id']}-workflow-{index}"
                 or run["job"]["seed"] != job["root_seed"] + protocol["workflow_offsets"][index]
                 or run["job"]["pool_seed"] != job["root_seed"]
                 or any(
@@ -452,10 +492,22 @@ def validate_sequence(record, protocol, *, folder=None):
                     != {name: str(protocol["threads_per_worker"]) for name in THREAD_VARIABLES}
                 ):
                     raise ValueError("Invalid worker PID, nonce, backend or thread evidence")
-                if job["backend"] == "cuda" and not identity["backend"].get("device"):
-                    raise ValueError("Missing worker CUDA device identity")
-                if job["backend"] == "numpy" and identity["numerical_modules"] != ["numpy"]:
-                    raise ValueError("CPU worker imported a GPU module")
+                backend = identity["backend"]
+                if job["backend"] == "cuda":
+                    device = backend.get("device")
+                    if not device or device != protocol.get("cuda_device", device):
+                        raise ValueError("Missing or mismatched worker CUDA device identity")
+                    if backend.get("implementation") != "optimized":
+                        raise ValueError("Worker did not use the optimized CUDA trainer")
+                    expected_modules = ["numpy", "cupy", "benchmarks.hedging_cuda"]
+                elif job["backend"] == "native":
+                    if not backend.get("native") or backend["native"] != protocol["native"]:
+                        raise ValueError("Worker native build differs from frozen identity")
+                    expected_modules = ["numpy", "aster_hpo_native"]
+                else:
+                    expected_modules = ["numpy"]
+                if identity["numerical_modules"] != expected_modules:
+                    raise ValueError("Worker numerical modules differ from the requested backend")
                 if job["mode"] == "direct" and pid != record["coordinator_pid"]:
                     raise ValueError("Direct objective PID differs from coordinator")
                 if job["mode"] != "direct" and pid == record["coordinator_pid"]:
@@ -662,12 +714,14 @@ def summarize(records, protocol):
     variants = [_variant(variant) for variant in protocol["variants"]]
     reference_name = "direct-numpy-w1"
     comparisons_to_make = [(reference_name, name) for name in variants if name != reference_name]
-    # Compare CPU and GPU after granting both the same cross-workflow persistence.
-    reused_cuda = "reused_pool-cuda-w1"
-    for workers in (1, 4):
-        reused_cpu = f"reused_pool-numpy-w{workers}"
-        if reused_cpu in variants and reused_cuda in variants:
-            comparisons_to_make.append((reused_cpu, reused_cuda))
+    # Compare each CPU trainer with CUDA under the same process lifetime.
+    for variant in protocol["variants"]:
+        if variant["backend"] == "cuda":
+            continue
+        gpu = _variant({**variant, "backend": "cuda", "workers": 1})
+        pair = (_variant(variant), gpu)
+        if gpu in variants and pair not in comparisons_to_make:
+            comparisons_to_make.append(pair)
     # Isolate startup amortization at the same backend and worker count as well.
     for variant in protocol["variants"]:
         if variant["mode"] != "reused_pool":
@@ -744,12 +798,10 @@ def summarize(records, protocol):
         ),
         "comparisons": comparisons,
         "interpretation": (
-            "Reference seconds / candidate seconds, paired by workload and outer sequence root. "
-            "Each sequence contributes one median of its two subsequent workflows. The three "
-            "outer processes, rather than six warm positions, are the independent units. "
-            "Different valid locked winners retain descriptive independent audit outcomes. "
-            "Direct CUDA already persists in its coordinator interpreter. First-use, full "
-            "sequence, amortized and parent process times retain setup and shutdown costs."
+            "Divide reference seconds by candidate seconds for each workload and sequence root. "
+            "Each sequence contributes one median of its two later workflows. "
+            "Audits follow each search's own winner. Direct CUDA retains its context. "
+            "Full sequence and process times include setup and shutdown."
         ),
     }
 
@@ -760,11 +812,75 @@ def validate_summary(summary):
     return summary
 
 
-def run(output, *, progress=False):
+def report(output):
+    """Recompute the comparison from portable records without loading CUDA or the extension."""
+    output = Path(output)
+    manifest = _read(output / "manifest.json")
+    protocol = manifest["protocol"]
+    source = manifest["source"]
+    jobs = build_jobs(protocol)
+    records = _read(output / "records.json")
+    if (
+        manifest["protocol_sha256"] != _digest(protocol)
+        or source["sha256"] != _digest(source["files"])
+        or manifest["jobs"] != jobs
+        or len(records) != len(jobs)
+    ):
+        raise ValueError("Saved protocol, source, or job list differs from the manifest")
+    for record, job in zip(records, jobs, strict=True):
+        if record["job"] != job or record["source_sha256"] != source["sha256"]:
+            raise ValueError("Sequence job or source differs from frozen manifest")
+        _finite(record.get("process_seconds"), "process seconds", positive=True)
+    summary = validate_summary(summarize(records, protocol))
+    if summary != _read(output / "summary.json"):
+        raise ValueError("Saved summary differs from the recorded workflows")
+
+    print(protocol["kind"])
+    print(
+        f"{summary['sequence_count']} sequences, {summary['workflow_count']} workflows, "
+        f"{summary['objective_evaluations']} evaluations"
+    )
+    print("Median seconds. Later is the median of runs 2 and 3 within each sequence.")
+    print("Sequence includes shutdown. Process also includes interpreter startup and exit.")
+    for workload in protocol["markets"]:
+        print(f"\n{workload:<26} {'First':>9} {'Later':>9} {'Sequence':>10} {'Process':>10}")
+        for variant in protocol["variants"]:
+            name = _variant(variant)
+            rows = [
+                r
+                for r in records
+                if r["job"]["workload"] == workload and _variant(r["job"]) == name
+            ]
+            first, later, total = (
+                statistics.median(r["timings"][clock] for r in rows)
+                for clock in (
+                    "first_workflow_seconds",
+                    "subsequent_median_seconds",
+                    "whole_sequence_seconds",
+                )
+            )
+            process = statistics.median(r["process_seconds"] for r in rows)
+            print(f"{name:<26} {first:9.3f} {later:9.3f} {total:10.3f} {process:10.3f}")
+        print("Paired time ratio (left / right) and searches choosing the same winner")
+        for pair in summary["comparisons"]:
+            if pair["workload"] != workload:
+                continue
+            winners = sum(row["winner_agreement_count"] for row in pair["winner_audits"])
+            count = pair["independent_sequences"] * len(protocol["workflow_offsets"])
+            print(
+                f"{pair['reference']} / {pair['candidate']}  "
+                f"later {pair['subsequent_median_speedup']['median']:.3f}x  "
+                f"sequence {pair['whole_sequence_speedup']['median']:.3f}x  "
+                f"winners {winners}/{count}"
+            )
+
+
+def run(output, *, progress=False, include_native=False, smoke=False):
     # Do not resolve a symlink away before the exclusive destination check.
     output = Path(output).absolute()
     output.mkdir(parents=True, exist_ok=False)
-    protocol, source = default_protocol(), source_identity()
+    protocol = _freeze_protocol(include_native=include_native, smoke=smoke)
+    source = source_identity()
     jobs = build_jobs(protocol)
     write_json(
         output / "manifest.json",
@@ -796,6 +912,9 @@ def run(output, *, progress=False):
         **os.environ,
         **{name: str(protocol["threads_per_worker"]) for name in THREAD_VARIABLES},
     }
+    child_env["PYTHONPATH"] = os.pathsep.join(
+        filter(None, [str(ROOT / "src"), child_env.get("PYTHONPATH")])
+    )
     records = []
     for index, job in enumerate(jobs, 1):
         folder = output / "sequences" / job["id"]
@@ -826,8 +945,8 @@ def run(output, *, progress=False):
         record = _read(folder / "sequence.json")
         record["timings"] = _read(folder / "sequence-timing.json")
         record["process_seconds"] = seconds
-        if record["source_sha256"] != source["sha256"]:
-            raise ValueError("Sequence source identity differs from frozen manifest")
+        if record["job"] != job or record["source_sha256"] != source["sha256"]:
+            raise ValueError("Sequence job or source differs from frozen manifest")
         validate_sequence(record, protocol, folder=folder)
         records.append(record)
         if progress:
@@ -844,16 +963,30 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     execute = commands.add_parser("run")
     execute.add_argument("--output", type=Path, required=True)
+    execute.add_argument("--include-native", action="store_true", help="also run the C++ trainer")
+    execute.add_argument("--smoke", action="store_true", help="short validation run only")
+    render = commands.add_parser("report", help="verify saved results and print matched timings")
+    render.add_argument("output", type=Path)
     child = commands.add_parser("sequence", help=argparse.SUPPRESS)
     child.add_argument("--job", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "sequence":
             sequence(_read(args.job))
+        elif args.command == "report":
+            report(args.output)
         else:
-            run(args.output, progress=True)
+            run(args.output, progress=True, include_native=args.include_native, smoke=args.smoke)
             print(f"Saved repeated workflow comparison: {args.output.absolute()}")
-    except (OSError, ValueError, RuntimeError, AssertionError) as error:
+    except (
+        OSError,
+        KeyError,
+        TypeError,
+        ValueError,
+        RuntimeError,
+        AssertionError,
+        subprocess.CalledProcessError,
+    ) as error:
         parser.exit(1, f"Repeated workflow comparison failed: {error}\n")
 
 

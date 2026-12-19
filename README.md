@@ -99,7 +99,7 @@ The times include setup, data transfers, training, evaluation, scheduling, datab
 
 ## Persistent workers
 
-**The repeated-run performance study is pending.** Searches and audits can reuse the same processes through `WorkerPool`. A GPU worker keeps its CUDA context and compiled kernels between evaluations. Each evaluation still starts with fresh model weights and price paths. The study will compare direct calls, a new pool for each run, and one pool shared across runs. It will time the first run, later runs, and the whole series through shutdown. [Worker pool usage](docs/WORKER_POOLS.md) · [Benchmark protocol](docs/PERSISTENT_BENCHMARK.md)
+**The repeated-run performance study is pending.** Searches and audits can reuse the same processes through `WorkerPool`. A GPU worker keeps its CUDA context and compiled kernels between evaluations. Each evaluation still starts with fresh model weights and price paths. The A100 benchmark compares NumPy, C++, and CUDA on the same host. It times direct calls, a new pool for each search and audit, and one pool shared across three searches and audits, including shutdown. [Worker pool usage](docs/WORKER_POOLS.md) · [A100 benchmark instructions](docs/PERSISTENT_BENCHMARK.md)
 
 ## Development
 

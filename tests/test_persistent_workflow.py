@@ -101,6 +101,75 @@ def test_fixed_jobs_cover_144_new_workflows_and_2736_evaluations():
     assert all(m["epochs"] == 64 and m["steps"] == 12 for m in protocol["markets"].values())
 
 
+def test_native_protocol_adds_matched_cpu_runs_for_both_market_sizes():
+    from benchmarks.persistent_workflow import build_jobs, default_protocol
+
+    protocol = default_protocol(include_native=True)
+    jobs = build_jobs(protocol)
+    assert len(jobs) == len({row["id"] for row in jobs}) == 78
+    assert jobs == build_jobs(protocol)
+    workflows = len(jobs) * len(protocol["workflow_offsets"])
+    assert workflows == 234
+    search_runs = protocol["count"] * protocol["checkpoints"][-1]
+    assert workflows * (search_runs + protocol["audit_replications"]) == 4446
+    controls = [row for row in protocol["variants"] if row["backend"] != "native"]
+    assert controls == default_protocol()["variants"]
+    for root in protocol["sequence_roots"]:
+        for workload in protocol["markets"]:
+            assert {
+                (row["mode"], row["workers"])
+                for row in jobs
+                if row["root_seed"] == root
+                and row["workload"] == workload
+                and row["backend"] == "native"
+            } == {
+                ("direct", 1),
+                ("fresh_pool", 1),
+                ("fresh_pool", 4),
+                ("reused_pool", 1),
+                ("reused_pool", 4),
+            }
+
+
+def test_native_smoke_run_verifies_worker_build_and_replays_results(tmp_path, monkeypatch, capsys):
+    from benchmarks import persistent_workflow as study
+
+    pytest.importorskip("aster_hpo_native")
+    protocol = study.default_protocol(include_native=True)
+    protocol["markets"] = {
+        "tiny": {**protocol["markets"]["tiny"], "batch_paths": 8, "evaluation_paths": 16}
+    }
+    protocol["variants"] = [
+        v
+        for v in protocol["variants"]
+        if v["backend"] == "native" or v == {"mode": "direct", "backend": "numpy", "workers": 1}
+    ]
+    monkeypatch.setattr(study, "default_protocol", lambda *, include_native: protocol)
+    folder = tmp_path / "trial"
+    summary = study.run(folder, include_native=True, smoke=True)
+    assert (summary["sequence_count"], summary["workflow_count"]) == (6, 18)
+    assert summary["objective_evaluations"] == 108
+    assert all(pair["matched_metrics"]["count"] == 126 for pair in summary["comparisons"])
+    study.main(["report", str(folder)])
+    report = capsys.readouterr().out
+    assert "Smoke test only" in report
+    assert "fresh_pool-native-w4 / reused_pool-native-w4" in report
+    assert "winners 3/3" in report
+
+    records = json.loads((folder / "records.json").read_text())
+    row = next(r for r in records if r["job"]["backend"] == "native")
+    worker = row["runs"][0]["worker_identities"][0]
+    assert worker["backend"]["native"] == protocol["native"]
+    worker["backend"]["native"]["binary_sha256"] = "different build"
+    with pytest.raises(ValueError, match="native build"):
+        study.validate_sequence(row, protocol)
+
+    summary["objective_evaluations"] -= 1
+    study.write_json(folder / "summary.json", summary)
+    with pytest.raises(ValueError, match="summary differs"):
+        study.report(folder)
+
+
 @pytest.mark.parametrize("kind", ["directory", "empty", "symlink"])
 def test_existing_destination_is_preserved_before_imports_or_subprocess(tmp_path, kind):
     from benchmarks.persistent_workflow import run
@@ -309,6 +378,7 @@ def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequ
         for run, duration in zip(row["runs"], durations, strict=True):
             run["protocol_sha256"] = row["protocol_sha256"]
             run["job"]["backend"] = backend
+            run["job"]["id"] = f"{row['job']['id']}-workflow-{run['workflow_index']}"
             run["backend"] = {
                 "name": backend,
                 **({"implementation": "optimized"} if backend == "cuda" else {}),
@@ -318,6 +388,8 @@ def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequ
                     **run["backend"],
                     **({"device": {"name": "fixture"}} if backend == "cuda" else {}),
                 }
+                if backend == "cuda":
+                    identity["numerical_modules"] = ["numpy", "cupy", "benchmarks.hedging_cuda"]
             for metric in run["metrics"]:
                 metric["backend"] = backend
             run["timings"].update(workflow_seconds=duration)
@@ -350,26 +422,19 @@ def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequ
 
 def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, direct_sequence):
     from benchmarks.cuda_workflow import _digest
-    from benchmarks.persistent_workflow import summarize, validate_summary
+    from benchmarks.persistent_workflow import _reuse, default_protocol, summarize, validate_summary
 
     _, protocol, first = direct_sequence
     protocol = copy.deepcopy(protocol)
     protocol["sequence_roots"] = [41000, 42000, 43000]
-    protocol["variants"] = [
-        {"mode": "direct", "backend": "numpy", "workers": 1},
-        {"mode": "reused_pool", "backend": "numpy", "workers": 1},
-        {"mode": "reused_pool", "backend": "numpy", "workers": 4},
-        {"mode": "reused_pool", "backend": "cuda", "workers": 1},
-    ]
+    protocol["variants"] = default_protocol(include_native=True)["variants"]
+    protocol["native"] = {"binary_sha256": "fixture"}
     # Retain real seed/configuration/metric evidence for all three outer roots.
     originals = [first, *[_run_sequence(tmp_path, root=root)[2] for root in (42000, 43000)]]
-    durations = [
-        [[40, 16, 8], [40, 16, 8], [40, 16, 8]],
-        [[20, 8, 4], [24, 20, 10], [30, 2, 4]],
-        [[10, 4, 2], [12, 10, 5], [15, 1, 2]],
-        [[5, 1, 3], [6, 2, 4], [10, 2, 4]],
-    ]
-    totals = [[72, 120, 120], [36, 60, 60], [18, 30, 30], [12, 20, 20]]
+    # Each pair supplies matching workflow durations and full sequence totals by root.
+    cpu1 = ([[20, 8, 4], [24, 20, 10], [30, 2, 4]], [36, 60, 60])
+    cpu4 = ([[10, 4, 2], [12, 10, 5], [15, 1, 2]], [18, 30, 30])
+    cuda = ([[5, 1, 3], [6, 2, 4], [10, 2, 4]], [12, 20, 20])
     records = []
     for outer, original in enumerate(originals):
         for index, variant in enumerate(protocol["variants"]):
@@ -379,7 +444,15 @@ def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, dire
             row["protocol_sha256"] = _digest(protocol)
             row["job"].update(**variant, id=f"tiny-{root}-{name}")
             worker_pid = row["coordinator_pid"]
-            pooled = variant["mode"] == "reused_pool"
+            pooled = variant["mode"] != "direct"
+            fresh = variant["mode"] == "fresh_pool"
+            durations, totals = cpu1 if variant["workers"] == 1 else cpu4
+            if variant["backend"] == "cuda":
+                durations, totals = cuda
+            multiplier = 2 if fresh else 1
+            if variant["backend"] == "native":
+                multiplier *= 0.75
+            times = [t * multiplier for t in durations[outer]]
             if pooled:
                 row["coordinator_pid"] += 10000 + index
                 row["cleanup"]["managed_worker_pids"] = [worker_pid]
@@ -395,25 +468,32 @@ def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, dire
                     if variant["backend"] == "cuda":
                         identity["backend"]["device"] = {"name": "arithmetic fixture"}
                         identity["numerical_modules"] = ["numpy", "cupy", "benchmarks.hedging_cuda"]
+                    elif variant["backend"] == "native":
+                        identity["backend"]["native"] = protocol["native"].copy()
+                        identity["numerical_modules"] = ["numpy", "aster_hpo_native"]
+                    if fresh:
+                        identity["process_nonce"] = f"fresh-{position}"
                 for phase in ("search", "audit"):
                     if pooled:
                         run[phase]["metadata"].update(
                             execution_backend="persistent_processes",
                             workers=variant["workers"] if phase == "search" else 1,
-                            worker_pool_id=f"fixture-{root}-{name}",
+                            worker_pool_id=f"fixture-{root}-{name}-{position if fresh else 0}",
                             worker_pool_run_id=f"fixture-{root}-{name}-{position}-{phase}",
                             worker_pool_capacity=variant["workers"],
                             worker_pool_pids=[worker_pid],
                         )
                 for metric in run["metrics"]:
                     metric["backend"] = variant["backend"]
-                run["timings"]["workflow_seconds"] = durations[index][outer][position]
-            total = totals[index][outer]
+                run["timings"]["workflow_seconds"] = times[position]
+                run["timings"]["pool_close_seconds"] = 0.25 if fresh else 0
+            row["reuse"] = _reuse(row["runs"])
+            total = totals[outer] * multiplier
             row["timings"].update(
-                first_workflow_seconds=durations[index][outer][0],
-                subsequent_workflow_seconds=durations[index][outer][1:],
-                subsequent_median_seconds=sum(durations[index][outer][1:]) / 2,
-                final_pool_close_seconds=0.25 if pooled else 0,
+                first_workflow_seconds=times[0],
+                subsequent_workflow_seconds=times[1:],
+                subsequent_median_seconds=sum(times[1:]) / 2,
+                final_pool_close_seconds=0.25 if variant["mode"] == "reused_pool" else 0,
                 whole_sequence_seconds=total,
                 amortized_workflow_seconds=total / 3,
             )
@@ -422,6 +502,8 @@ def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, dire
     summary = summarize(records, protocol)
     validate_summary(summary)
     pairs = {(group["reference"], group["candidate"]): group for group in summary["comparisons"]}
+    assert len(pairs) == len(summary["comparisons"])
+    assert pairs["direct-native-w1", "direct-cuda-w1"]["whole_sequence_speedup"]["median"] == 2.25
     for workers, expected, first_ratio, amortized in [
         (1, [1, 3, 5], 4, 3),
         (4, [0.5, 1.5, 2.5], 2, 1.5),
@@ -439,6 +521,16 @@ def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, dire
         assert group["first_workflow_speedup"]["median"] == first_ratio
         assert group["amortized_workflow_speedup"]["median"] == amortized
         assert group["matched_metrics"]["count"] == 252
+        fresh = f"fresh_pool-native-w{workers}"
+        reused = f"reused_pool-native-w{workers}"
+        assert pairs[fresh, reused]["whole_sequence_speedup"]["median"] == 2
+        for reference, candidate in [
+            (fresh, "fresh_pool-cuda-w1"),
+            (reused, "reused_pool-cuda-w1"),
+        ]:
+            pair = pairs[reference, candidate]
+            assert pair["amortized_workflow_speedup"]["median"] == 0.75 * amortized
+            assert pair["matched_metrics"]["count"] == 252
     assert ("direct-numpy-w1", "reused_pool-cuda-w1") in pairs
     records[-1]["runs"][0]["metrics"][0]["metrics"]["bias"] += 0.01
     with pytest.raises(ValueError, match="closeness"):
