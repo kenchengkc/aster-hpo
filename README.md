@@ -7,8 +7,10 @@ winner on fresh samples. The Python 3.11+ core has no runtime dependencies.
 **Which model would you choose after 96 training runs?** In 1,000
 [synthetic searches with near ties](docs/MATCHED.md), comparing three
 finalists on fresh runs cut mean regret by **25.2%** versus splitting the
-budget evenly. Moving the optimum toward noisier candidates erased the
-advantage. The selector is opt-in.
+budget evenly. Regret is the expected loss above the best candidate in
+the pool. Moving the optimum toward noisier candidates erased the gain.
+Across [384 neural hedge searches](docs/MATCHED.md#neural-hedges) there
+was no clear improvement in test error. The selector is opt-in.
 
 When the goal is to save work, [racing](docs/RESULTS.md) used **52.3% fewer
 training runs** in a simulated options market. Racing and a fixed budget

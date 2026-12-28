@@ -42,6 +42,29 @@ With independent shocks the variance becomes
 `(1 + 0.2xᵢ)² + (1 + 0.2xⱼ)² + 0.08`, which favors quieter candidates.
 The independent cases test sensitivity to losing the common shock.
 
+## Neural hedges
+
+Paired selection showed **no clear gain** on the simulated market.
+Each search trained six candidate hedges. Each winner then went through
+24 fresh training and evaluation runs. Both rows report mean squared
+hedging error multiplied by one million. Lower is better.
+
+| Search range | Uniform | Paired | Paired minus uniform, 95% interval | Wins / ties / losses |
+| --- | ---: | ---: | ---: | ---: |
+| [Broad](evidence/matched/hedging) | 430.503 | 430.500 | −0.003 [−0.043, 0.037] | 5 / 185 / 2 |
+| [Narrow](evidence/matched/hedging_local) | 537.256 | 537.162 | −0.093 [−0.381, 0.195] | 20 / 156 / 16 |
+
+In 183 of 192 broad searches, all five methods chose the same hedge.
+Compared with mean-only screening, the paired score changed the finalist
+set in just 3 broad searches and 27 narrow searches. It changed the winner
+in zero and three searches, respectively. Each range covers a different
+pool distribution. Compare methods within each row.
+
+The two runs used 64,869 distinct fits after caching shared work.
+Each method still spent 96 search calls per seed and 24 for its audit.
+All candidates used independent initialization and training paths.
+Candidates shared the evaluation paths within a replication.
+
 ## Design
 
 Each method spends 96 evaluations. All six candidates share a six-run pilot.
@@ -64,8 +87,9 @@ effect of reusing pilot observations for the final decision.
 For each candidate, take its difference in loss against a peer on each
 shared scenario. Add one standard error to the mean difference. The worst
 such value across peers, including self, is the score. Lower is better.
-A common shock cancels before measuring uncertainty. The penalty can also
-favor a quieter candidate over a better one. It has no confidence guarantee.
+An additive shock shared equally by both candidates cancels. The penalty
+can favor a quieter candidate over a better one. It has no confidence
+guarantee.
 
 The three-place shortlist, penalty and fresh comparison were chosen after
 exploratory simulations comparing two and three finalists. The following
@@ -89,7 +113,8 @@ number of calls and measures the resulting errors empirically.
   equals the increase from x = 0 to x = 0.5 on the original near ties.
 - **Neural hedges.** Use width eight, 256 training steps, 256 paths per step
   and 2,048 evaluation paths in the existing simulated market. Run the
-  original learning-rate and regularization ranges on seeds 40000–40191.
+  log-uniform learning rates (0.003–0.1) and regularization (10⁻⁶–10⁻³)
+  on seeds 40000–40191.
   Separately, sample each on a log scale within a factor of 1.25 of the
   control values 0.03 and 0.0001 on seeds 41000–41191. Lock all winners
   before measuring mean squared error on 24 new training runs each.
@@ -109,7 +134,9 @@ the saved per-run losses, so replay requires no training. Use
 `--baseline mean` or `--baseline pooled` to change the comparison.
 
 ```sh
-python -m benchmarks.matched report --output docs/evidence/matched/synthetic
+for suite in synthetic hedging hedging_local; do
+  python -m benchmarks.matched report --output "docs/evidence/matched/$suite"
+done
 python scripts/render_selection.py
 ```
 
