@@ -708,3 +708,85 @@ td {
     padding: 22px;
   }
 }
+
+.selection-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 24px;
+  margin: 24px 0 12px;
+  padding: 18px 22px;
+  background: var(--pale);
+  border-radius: 6px;
+}
+.selection-options label {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: #25384c;
+  min-width: 0;
+}
+.selection-options :is(select, input) {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 4px 0 0;
+  font: inherit;
+  font-weight: 400;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.selection-options select {
+  border: 1px solid #bac7d5;
+  border-radius: 4px;
+  padding: 0 8px;
+  color: inherit;
+  background: white;
+}
+#gap-value {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.selection-table :is(td, th):last-child {
+  width: 55%;
+}
+.selection-table td:last-child {
+  text-align: right;
+}
+.selection-bar {
+  float: left;
+  margin-top: calc(0.5lh - 5.5px);
+  width: calc(100% - 4ch - 12px);
+  height: 11px;
+  margin-right: 12px;
+  background: #edf1f5;
+}
+.selection-bar span {
+  display: block;
+  height: 100%;
+  background: #73869a;
+}
+.selected-policy {
+  color: #1e4e77;
+  font-weight: 700;
+}
+.selected-policy .selection-bar span {
+  background: #1e4e77;
+}
+#selection-result {
+  margin-top: 20px;
+  color: #25384c;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .selection-options {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px;
+  }
+  .selection-table :is(td, th) {
+    padding: 10px 4px;
+    font-size: 0.81rem;
+  }
+  .selection-table :is(td, th):last-child {
+    width: 46%;
+  }
+}
