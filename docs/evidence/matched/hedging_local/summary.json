@@ -1,0 +1,81 @@
+{
+  "hedging_local": {
+    "uniform": {
+      "n": 192,
+      "mean_loss": 0.0005372557225094603,
+      "above_epsilon": null,
+      "all_optima_lost": null,
+      "vs_uniform": {
+        "mean_difference": 0.0,
+        "interval95": null,
+        "wins": 0,
+        "ties": 192,
+        "losses": 0
+      }
+    },
+    "race": {
+      "n": 192,
+      "mean_loss": 0.0005372728411051514,
+      "above_epsilon": null,
+      "all_optima_lost": null,
+      "vs_uniform": {
+        "mean_difference": 1.711859569112498e-08,
+        "interval95": [
+          -1.8326598591610983e-07,
+          2.175031772983598e-07
+        ],
+        "wins": 12,
+        "ties": 170,
+        "losses": 10
+      }
+    },
+    "mean": {
+      "n": 192,
+      "mean_loss": 0.0005371646373197405,
+      "above_epsilon": null,
+      "all_optima_lost": null,
+      "vs_uniform": {
+        "mean_difference": -9.108518971982351e-08,
+        "interval95": [
+          -3.7610328851816574e-07,
+          1.9393290907851874e-07
+        ],
+        "wins": 20,
+        "ties": 155,
+        "losses": 17
+      }
+    },
+    "paired": {
+      "n": 192,
+      "mean_loss": 0.0005371622973136957,
+      "above_epsilon": null,
+      "all_optima_lost": null,
+      "vs_uniform": {
+        "mean_difference": -9.342519576468537e-08,
+        "interval95": [
+          -3.8135806203627867e-07,
+          1.9450767050690796e-07
+        ],
+        "wins": 20,
+        "ties": 156,
+        "losses": 16
+      }
+    },
+    "pooled": {
+      "n": 192,
+      "mean_loss": 0.0005372075031683819,
+      "above_epsilon": null,
+      "all_optima_lost": null,
+      "vs_uniform": {
+        "mean_difference": -4.821934107847518e-08,
+        "interval95": [
+          -3.01002476006441e-07,
+          2.045637938494906e-07
+        ],
+        "wins": 18,
+        "ties": 160,
+        "losses": 14
+      }
+    }
+  }
+}

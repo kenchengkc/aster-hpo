@@ -160,3 +160,26 @@ def test_comparison_uses_paired_seeds_and_the_selected_reference(tmp_path):
 def test_negative_observed_hedge_mse_is_invalid_even_for_losers():
     with pytest.raises(ValueError, match="MSE"):
         campaign("hedging", 22, objective=lambda config, replication: -0.01)
+
+
+@pytest.mark.parametrize("suite", ["hedging", "hedging_local"])
+def test_saved_hedges_reproduce_every_decision_and_report(suite):
+    import json
+    from pathlib import Path
+
+    archive = Path(__file__).resolve().parents[1] / "docs/evidence/matched" / suite
+    expected = json.loads((archive / "summary.json").read_text())[suite]
+    replayed = summarize_archive(archive)[suite]
+    assert set(replayed) == set(expected) == set(METHODS)
+    for method, actual in replayed.items():
+        reference = expected[method]
+        assert actual["n"] == reference["n"] == 192
+        assert actual["mean_loss"] == reference["mean_loss"]
+        # SciPy versions can differ in the last digits of Student's t quantiles.
+        delta, saved = actual["vs_uniform"], reference["vs_uniform"]
+        for key in ("mean_difference", "wins", "ties", "losses"):
+            assert delta[key] == saved[key]
+        if saved["interval95"] is None:
+            assert delta["interval95"] is None
+        else:
+            assert delta["interval95"] == pytest.approx(saved["interval95"], rel=1e-8, abs=1e-16)
