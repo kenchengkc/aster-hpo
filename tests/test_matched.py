@@ -3,7 +3,10 @@ import math
 
 import pytest
 
-from benchmarks.matched import BUDGET, METHODS, campaign, replay, run, summarize_archive
+pytest.importorskip("numpy")
+pytest.importorskip("scipy")
+
+from benchmarks.matched import BUDGET, METHODS, campaign, replay, run, summarize_archive  # noqa: E402
 
 
 def test_stages_are_exact_and_replay_rejects_extra_or_missing_draws():
