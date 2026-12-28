@@ -4,12 +4,16 @@ Aster runs parallel hyperparameter searches for noisy simulations. It compares
 candidates on shared scenarios, stops weaker candidates early, and audits the
 winner on fresh samples. The Python 3.11+ core has no runtime dependencies.
 
-In a [simulated options market](docs/RESULTS.md), racing used **52.3% fewer
-training runs** than a fixed budget. Both methods selected the same hedge
-settings within each of 20 seeds. With four workers on an Apple M5, median
-search speedup was **1.43×** before the audit. Pruning is a heuristic. In a separate
-[near-tie test](docs/RESULTS.md#diagnostics-where-pruning-can-lose), racing
-eliminated a true optimum in 11 of 20 runs.
+**Which model would you choose after 96 training runs?** In 1,000
+[synthetic searches with near ties](docs/MATCHED.md), comparing three
+finalists on fresh runs cut mean regret by **25.2%** versus splitting the
+budget evenly. Moving the optimum toward noisier candidates erased the
+advantage. The selector is opt-in.
+
+When the goal is to save work, [racing](docs/RESULTS.md) used **52.3% fewer
+training runs** in a simulated options market. Racing and a fixed budget
+picked the same settings on all 20 seeds. In a [near-tie test](docs/RESULTS.md#diagnostics-where-pruning-can-lose),
+racing discarded a true optimum in 11 of 20 runs.
 
 [How racing works](DESIGN.md) · [Reproduce the studies](docs/BENCHMARKING.md) · [Project website](https://aster-hpo.vercel.app/)
 
@@ -66,6 +70,19 @@ Only candidates that reach the final checkpoint can win. The
 [scheduler](src/aster_hpo/schedulers.py) compares paired losses at each
 earlier checkpoint. [Full budget and ASHA](docs/BASELINES.md) provide
 fixed and rank-based alternatives.
+
+To spend exactly 96 calls, replace the study above with this example
+inside the same main block. The first round costs 36 calls. Three finalists
+receive 20 new runs each. The audit has its own budget.
+
+```python
+from aster_hpo.selection import paired_search
+
+pool = configs[:6]
+result = paired_search(loss, pool, budget=96, pilot=6, finalists=3, seed=17)
+winner = pool[result.winner]
+print(winner, audit(loss, winner, replications=100, seed=17).mean)
+```
 
 The [runtime](docs/RUNTIME.md) supports SQLite recovery, cancellation and
 per-run timeouts. See the [stop and resume example](examples/budgeted_search.py)

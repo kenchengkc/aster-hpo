@@ -6,7 +6,8 @@ questions guide future experiments and runtime work.
 ## Scheduling and inference
 
 - Compare racing, ASHA and full budgets at equal wall time and equal compute.
-  Measure time to a prespecified target and reserve a separate finalist budget.
+  Compare with [fixed-budget selection](docs/MATCHED.md), especially when
+  the best candidate has higher variance. Measure time to a prespecified target.
 - Test sensitivity to completion order, runtime correlated with loss, larger
   candidate pools, and stochastic volatility. Start with the
   [near-tie failures](docs/RESULTS.md#diagnostics-where-pruning-can-lose).
