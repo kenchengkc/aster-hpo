@@ -3,8 +3,9 @@
 import argparse
 from pathlib import Path
 
-from .common import validate_seeds
-from .cuda_workflow import ROOT, _digest, _finite, _read, build_jobs, summarize, validate_summary
+from .common import digest, read_json, validate_seeds
+from .cuda_workflow import build_jobs, summarize, validate_summary
+from .workflow_records import ROOT, validate_duration
 
 EVIDENCE = ROOT / "docs/evidence/cuda-launch-2026-11-04"
 
@@ -14,8 +15,8 @@ def _full_budget_records(manifest, records):
     validate_seeds(protocol["seeds"])
     if not protocol["markets"] or not protocol.get("include_eager"):
         raise ValueError("The protocol must include workloads and both CUDA implementations")
-    digest = _digest(protocol)
-    if digest != manifest["protocol_sha256"]:
+    fingerprint = digest(protocol)
+    if fingerprint != manifest["protocol_sha256"]:
         raise ValueError("The manifest protocol differs from its saved fingerprint")
     expected = {job["id"]: job for job in build_jobs(protocol) if job["scheduler"] == "full"}
     selected = []
@@ -27,13 +28,13 @@ def _full_budget_records(manifest, records):
         if expected.pop(name, None) != job:
             raise ValueError(f"Duplicate or unexpected full-budget campaign {name}")
         if (
-            record["protocol_sha256"] != digest
+            record["protocol_sha256"] != fingerprint
             or record["source_sha256"] != manifest["source"]["sha256"]
         ):
             raise ValueError(f"{name} differs from the manifest protocol or source")
         for field in ("workflow_seconds", "search_seconds", "audit_seconds"):
-            _finite(record["timings"].get(field), f"{name} {field}", positive=True)
-        _finite(record.get("process_seconds"), f"{name} process_seconds", positive=True)
+            validate_duration(record["timings"].get(field), f"{name} {field}", positive=True)
+        validate_duration(record.get("process_seconds"), f"{name} process_seconds", positive=True)
         if record["process_seconds"] < record["timings"]["workflow_seconds"]:
             raise ValueError(f"{name} process_seconds is shorter than workflow_seconds")
         selected.append(record)
@@ -74,7 +75,7 @@ def render_report(manifest, records):
                 if prefix != "optimized":
                     field = f"{scope}_speedup"
                     for pair in group["pairs"]:
-                        _finite(
+                        validate_duration(
                             pair[field], f"{workload} {pair['seed']} {label} {field}", positive=True
                         )
                     speedup = group[field]["median"]
@@ -102,8 +103,8 @@ def main():
     )
     args = parser.parse_args()
     try:
-        manifest = _read(args.directory / "manifest.json")
-        records = _read(args.directory / "records.json")
+        manifest = read_json(args.directory / "manifest.json")
+        records = read_json(args.directory / "records.json")
         print(render_report(manifest, records))
     except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
         parser.exit(1, f"Cannot report on {args.directory}: {error}\n")

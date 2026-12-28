@@ -361,7 +361,7 @@ def test_direct_observations_require_the_in_process_backend(direct_sequence):
 
 
 def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequence):
-    from benchmarks.cuda_workflow import _digest
+    from benchmarks.common import digest
     from benchmarks.persistent_workflow import summarize, validate_summary
 
     _, protocol, original = direct_sequence
@@ -373,7 +373,7 @@ def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequ
     records = []
     for backend, durations, total in [("numpy", [10, 8, 4], 24), ("cuda", [5, 1, 3], 12)]:
         row = copy.deepcopy(original)
-        row["protocol_sha256"] = _digest(protocol)
+        row["protocol_sha256"] = digest(protocol)
         row["job"].update(id=f"tiny-41000-direct-{backend}-w1", backend=backend)
         for run, duration in zip(row["runs"], durations, strict=True):
             run["protocol_sha256"] = row["protocol_sha256"]
@@ -421,7 +421,7 @@ def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequ
 
 
 def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, direct_sequence):
-    from benchmarks.cuda_workflow import _digest
+    from benchmarks.common import digest
     from benchmarks.persistent_workflow import _reuse, default_protocol, summarize, validate_summary
 
     _, protocol, first = direct_sequence
@@ -441,7 +441,7 @@ def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, dire
             row = copy.deepcopy(original)
             root = row["job"]["root_seed"]
             name = f"{variant['mode']}-{variant['backend']}-w{variant['workers']}"
-            row["protocol_sha256"] = _digest(protocol)
+            row["protocol_sha256"] = digest(protocol)
             row["job"].update(**variant, id=f"tiny-{root}-{name}")
             worker_pid = row["coordinator_pid"]
             pooled = variant["mode"] != "direct"

@@ -19,26 +19,23 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .common import write_json
-from .cuda_workflow import (
+from .common import digest, read_json, write_json
+from .workflow_records import (
     ATOL,
     METRICS,
     ROOT,
     RTOL,
     THREAD_VARIABLES,
-    _backend_environment,
-    _close,
-    _collect_metrics,
-    _digest,
-    _finite,
-    _identity,
-    _observations,
-    _partial_journal,
-    _range,
-    _read,
-    _validate_search,
+    backend_environment,
+    collect_metrics,
+    is_close,
+    lock_winner,
+    metric_index,
+    partial_journal,
     source_identity,
+    validate_duration,
     validate_record,
+    value_range,
 )
 
 # A fresh import in each spawned interpreter makes PID reuse distinguishable.
@@ -194,7 +191,7 @@ class ObservedObjective:
 
 
 def _worker_identities(folder):
-    return [_read(path) for path in sorted((folder / "workers").glob("worker-*.json"))]
+    return [read_json(path) for path in sorted((folder / "workers").glob("worker-*.json"))]
 
 
 def _process_keys(run):
@@ -249,7 +246,7 @@ def _workflow(request, index, pool, wall_start, cpu_start):
     settings = {
         "seed": seed,
         "threads_per_worker": protocol["threads_per_worker"],
-        "objective_id": f"hedging-repeated-workflow:{job['backend']}:" + _digest(protocol),
+        "objective_id": f"hedging-repeated-workflow:{job['backend']}:" + digest(protocol),
         "max_retries": 0,
     }
     pooled = {"worker_pool": pool} if pool is not None else {}
@@ -264,11 +261,7 @@ def _workflow(request, index, pool, wall_start, cpu_start):
     ).optimize(objective, **pooled)
     timings["search_seconds"] = time.perf_counter() - start
     result.save(folder / "search.json")
-    search = _read(folder / "search.json")
-    winner, count = _validate_search(search, job, protocol)
-    with (folder / "winner.json").open("x") as handle:
-        json.dump(winner["config"], handle, indent=2, allow_nan=False)
-        handle.write("\n")
+    search, winner, count = lock_winner(folder, job, protocol)
     start = time.perf_counter()
     audited = audit(
         objective,
@@ -293,7 +286,7 @@ def _workflow(request, index, pool, wall_start, cpu_start):
         "job": job,
         "workflow_index": index,
         "folder": f"workflow-{index}",
-        "protocol_sha256": _digest(protocol),
+        "protocol_sha256": digest(protocol),
         "source_sha256": request["source"]["sha256"],
         "campaign_pid": os.getpid(),
         "backend": {
@@ -312,7 +305,7 @@ def _workflow(request, index, pool, wall_start, cpu_start):
         },
         "worker_identities": _worker_identities(folder),
     }
-    record["metrics"] = _collect_metrics(folder, record)
+    record["metrics"] = collect_metrics(folder, record)
     validate_record(record, protocol, folder=folder)
     write_json(folder / "record.json", record)
     timings["result_write_seconds"] = time.perf_counter() - start
@@ -369,7 +362,7 @@ def sequence(request):
         record = {
             "schema_version": 1,
             "job": job,
-            "protocol_sha256": _digest(protocol),
+            "protocol_sha256": digest(protocol),
             "source_sha256": request["source"]["sha256"],
             "coordinator_pid": os.getpid(),
             "preloaded_numerical_modules": preloaded,
@@ -425,7 +418,7 @@ def sequence(request):
                 "completed_workflows": len(runs),
                 "journals": {
                     path.name: {
-                        phase: _partial_journal(path / f"{phase}.sqlite")
+                        phase: partial_journal(path / f"{phase}.sqlite")
                         for phase in ("search", "audit")
                     }
                     for path in sorted(folder.glob("workflow-*"))
@@ -440,7 +433,7 @@ def validate_sequence(record, protocol, *, folder=None):
     """Reject partial work, false reuse, missing diagnostics and omitted lifecycle costs."""
     try:
         job, runs = record["job"], record["runs"]
-        if job not in build_jobs(protocol) or record["protocol_sha256"] != _digest(protocol):
+        if job not in build_jobs(protocol) or record["protocol_sha256"] != digest(protocol):
             raise ValueError("Sequence job/protocol identity differs")
         if record["preloaded_numerical_modules"]:
             raise ValueError("Numerical modules initialized before first-run timer")
@@ -519,7 +512,7 @@ def validate_sequence(record, protocol, *, folder=None):
                     raise ValueError("Worker identity files differ from saved evidence")
                 if not (path / "search.sqlite").is_file() or not (path / "audit.sqlite").is_file():
                     raise ValueError("Missing fresh workflow journals")
-                if _read(path / "winner.json") != run["winner"]:
+                if read_json(path / "winner.json") != run["winner"]:
                     raise ValueError("Locked winner artifact differs")
             if job["mode"] != "direct":
                 phase_pool_ids, phase_pids = set(), set()
@@ -560,7 +553,7 @@ def validate_sequence(record, protocol, *, folder=None):
                     if observed_pids[phase] != {record["coordinator_pid"]}:
                         raise ValueError("Direct observation PID differs from coordinator")
             close = run["timings"]["pool_close_seconds"]
-            _finite(close, "workflow pool close", positive=job["mode"] == "fresh_pool")
+            validate_duration(close, "workflow pool close", positive=job["mode"] == "fresh_pool")
             if job["mode"] != "fresh_pool" and close != 0:
                 raise ValueError("Unexpected per-workflow pool close")
             measured = sum(
@@ -609,8 +602,8 @@ def validate_sequence(record, protocol, *, folder=None):
             "whole_sequence_seconds",
             "amortized_workflow_seconds",
         ):
-            _finite(times[name], name, positive=True)
-        _finite(
+            validate_duration(times[name], name, positive=True)
+        validate_duration(
             times["final_pool_close_seconds"],
             "final pool close",
             positive=job["mode"] == "reused_pool",
@@ -625,7 +618,7 @@ def validate_sequence(record, protocol, *, folder=None):
         ):
             raise ValueError("Sequence timing omits complete workflow or lifecycle costs")
         if "process_seconds" in record:
-            _finite(record["process_seconds"], "process seconds", positive=True)
+            validate_duration(record["process_seconds"], "process seconds", positive=True)
             if record["process_seconds"] < times["whole_sequence_seconds"]:
                 raise ValueError("Parent process clock is shorter than sequence")
     except (KeyError, TypeError, OverflowError, statistics.StatisticsError) as error:
@@ -636,17 +629,7 @@ def validate_sequence(record, protocol, *, folder=None):
 def _quality(reference, candidate, protocol):
     matched, mismatches, winners, differences = 0, [], 0, []
     for a, b in zip(reference["runs"], candidate["runs"], strict=True):
-        rows = []
-        for run in (a, b):
-            metrics = {
-                _identity(row["config"], row["replication"]): row["metrics"]
-                for row in run["metrics"]
-            }
-            expected = {_identity(config, obs["replication"]) for config, obs in _observations(run)}
-            if metrics.keys() != expected or len(metrics) != len(run["metrics"]):
-                raise ValueError("Missing or duplicate complete financial metric evidence")
-            rows.append(metrics)
-        first, second = rows
+        first, second = metric_index(a), metric_index(b)
         search_a = {key for key in first if key[-1] == "search"}
         search_b = {key for key in second if key[-1] == "search"}
         if search_a != search_b:
@@ -655,7 +638,7 @@ def _quality(reference, candidate, protocol):
         for key in sorted(keys):
             for metric in sorted(METRICS):
                 matched += 1
-                if not _close(first[key][metric], second[key][metric], protocol):
+                if not is_close(first[key][metric], second[key][metric], protocol):
                     mismatches.append(
                         {
                             "seed": a["job"]["seed"],
@@ -772,10 +755,10 @@ def summarize(records, protocol):
                     "independent_sequences": len(pairs),
                     "pairs": pairs,
                     **{
-                        f"{name}_speedup": _range([pair[f"{name}_speedup"] for pair in pairs])
+                        f"{name}_speedup": value_range([pair[f"{name}_speedup"] for pair in pairs])
                         for name in timing_names
                     },
-                    "process_speedup": _range(process) if process else None,
+                    "process_speedup": value_range(process) if process else None,
                     "matched_metrics": {
                         "count": metric_count,
                         "mismatches": len(failures),
@@ -815,14 +798,14 @@ def validate_summary(summary):
 def report(output):
     """Recompute the comparison from portable records without loading CUDA or the extension."""
     output = Path(output)
-    manifest = _read(output / "manifest.json")
+    manifest = read_json(output / "manifest.json")
     protocol = manifest["protocol"]
     source = manifest["source"]
     jobs = build_jobs(protocol)
-    records = _read(output / "records.json")
+    records = read_json(output / "records.json")
     if (
-        manifest["protocol_sha256"] != _digest(protocol)
-        or source["sha256"] != _digest(source["files"])
+        manifest["protocol_sha256"] != digest(protocol)
+        or source["sha256"] != digest(source["files"])
         or manifest["jobs"] != jobs
         or len(records) != len(jobs)
     ):
@@ -830,9 +813,9 @@ def report(output):
     for record, job in zip(records, jobs, strict=True):
         if record["job"] != job or record["source_sha256"] != source["sha256"]:
             raise ValueError("Sequence job or source differs from frozen manifest")
-        _finite(record.get("process_seconds"), "process seconds", positive=True)
+        validate_duration(record.get("process_seconds"), "process seconds", positive=True)
     summary = validate_summary(summarize(records, protocol))
-    if summary != _read(output / "summary.json"):
+    if summary != read_json(output / "summary.json"):
         raise ValueError("Saved summary differs from the recorded workflows")
 
     print(protocol["kind"])
@@ -888,9 +871,9 @@ def run(output, *, progress=False, include_native=False, smoke=False):
             "schema_version": 1,
             "frozen_at": datetime.now(UTC).isoformat(),
             "protocol": protocol,
-            "protocol_sha256": _digest(protocol),
+            "protocol_sha256": digest(protocol),
             "source": source,
-            "environment": _backend_environment(),
+            "environment": backend_environment(),
             "jobs": jobs,
             "child_thread_environment": {
                 name: str(protocol["threads_per_worker"]) for name in THREAD_VARIABLES
@@ -942,8 +925,8 @@ def run(output, *, progress=False, include_native=False, smoke=False):
                 {"job": job, "returncode": completed.returncode, "process_seconds": seconds},
             )
             raise RuntimeError(f"Sequence {job['id']} failed; inspect {folder}")
-        record = _read(folder / "sequence.json")
-        record["timings"] = _read(folder / "sequence-timing.json")
+        record = read_json(folder / "sequence.json")
+        record["timings"] = read_json(folder / "sequence-timing.json")
         record["process_seconds"] = seconds
         if record["job"] != job or record["source_sha256"] != source["sha256"]:
             raise ValueError("Sequence job or source differs from frozen manifest")
@@ -972,7 +955,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "sequence":
-            sequence(_read(args.job))
+            sequence(read_json(args.job))
         elif args.command == "report":
             report(args.output)
         else:

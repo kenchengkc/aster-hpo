@@ -654,16 +654,17 @@ def test_cuda_campaign_records_shared_device_and_distinct_implementation(
 
 def test_search_validation_can_fix_candidates_while_replication_seeds_change(tmp_path):
     from aster_hpo import FullBudget, Study
-    from benchmarks.cuda_workflow import _read, _validate_search
+    from benchmarks.common import read_json
     from benchmarks.hedging import HedgingObjective, Market, hedging_pool
+    from benchmarks.workflow_records import validate_search
 
     market = Market(epochs=1, batch_paths=4, evaluation_paths=16)
     result = Study(hedging_pool(71, 2), scheduler=FullBudget(2), seed=72).optimize(
         HedgingObjective(market)
     )
     result.save(tmp_path / "search.json")
-    winner, count = _validate_search(
-        _read(tmp_path / "search.json"),
+    winner, count = validate_search(
+        read_json(tmp_path / "search.json"),
         {"seed": 72, "pool_seed": 71, "scheduler": "full"},
         {"count": 2, "checkpoints": [2]},
     )

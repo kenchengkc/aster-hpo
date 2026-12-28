@@ -1,5 +1,6 @@
 """Experiment manifests and atomic artifacts shared by benchmark commands."""
 
+import hashlib
 import importlib.metadata
 import json
 import os
@@ -7,6 +8,17 @@ import platform
 import subprocess
 import tempfile
 from pathlib import Path
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def read_json(path):
+    def reject(value):
+        raise ValueError(f"Nonfinite JSON value: {value}")
+
+    return json.loads(Path(path).read_text(), parse_constant=reject)
 
 
 def write_json(path, payload):

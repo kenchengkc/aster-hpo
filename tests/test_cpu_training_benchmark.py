@@ -1,5 +1,6 @@
 """CPU benchmark protocol and paired quality checks."""
 
+import gzip
 import json
 
 import pytest
@@ -16,6 +17,19 @@ def test_cpu_searches_rotate_backend_order():
     assert len(jobs) == 9
     assert all(set(order) == set(BACKENDS) for order in orders)
     assert all(set(position) == set(BACKENDS) for position in zip(*orders, strict=True))
+
+
+@pytest.mark.parametrize("size", ["small", "large"])
+def test_archived_cpu_summary_matches_all_three_backends(size):
+    from benchmarks.common import read_json
+    from benchmarks.cpu_training import summarize
+    from benchmarks.workflow_records import ROOT
+
+    folder = ROOT / "docs/evidence/cpu-training-2026-11-28" / size
+    with gzip.open(folder / "records.json.gz", "rt") as handle:
+        records = json.load(handle)
+    summary = summarize(records, read_json(folder / "manifest.json"))
+    assert summary == read_json(folder / "summary.json")
 
 
 def test_tiny_three_backend_search_and_audit(tmp_path, monkeypatch):
