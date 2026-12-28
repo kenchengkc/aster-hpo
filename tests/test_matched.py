@@ -1,0 +1,119 @@
+import copy
+import math
+
+import pytest
+
+from benchmarks.matched import BUDGET, METHODS, campaign, replay, run, summarize_archive
+
+
+def test_stages_are_exact_and_replay_rejects_extra_or_missing_draws():
+    case = campaign("near_ties", 713)
+    assert set(case["methods"]) == set(METHODS)
+    for row in case["methods"].values():
+        assert row["calls"] == BUDGET
+        assert row["winner"] in row["retained"]
+        assert len(row["retained"]) >= 2
+    assert case["methods"]["paired"]["retained"] == case["methods"]["pooled"]["retained"]
+    assert case["draws"]["audit"] == [[] for _ in range(6)]
+    replay(case)
+    for action in ("extra", "missing", "nan", "winner"):
+        bad = copy.deepcopy(case)
+        draws = bad["draws"]["search"][0]
+        if action == "extra":
+            draws.append(3)
+        elif action == "missing":
+            draws.pop()
+        elif action == "nan":
+            draws[0] = math.nan
+        else:
+            bad["methods"]["paired"]["winner"] = 10
+        with pytest.raises(ValueError):
+            replay(bad)
+
+
+def test_only_locked_winners_receive_shared_audits():
+    from benchmarks.matched import AUDITS
+
+    calls = []
+
+    def objective(config, replication):
+        calls.append((config, replication))
+        return config["learning_rate"] + replication.index / 100
+
+    row = campaign("hedging", 716, objective=objective)
+    locked = {r["winner"] for r in row["methods"].values()}
+    assert {i for i, a in enumerate(row["draws"]["audit"]) if a} == locked
+    assert sum(r.phase == "audit" for _, r in calls) == len(locked) * AUDITS
+    assert all(c["width"] == 8 for c, _ in calls)
+    assert len({(r.training_seed, r.phase) for _, r in calls}) == len(calls)
+    assert all(r.phase == "audit" for _, r in calls[-len(locked) * AUDITS :])
+    replay(row)
+
+
+def test_archive_recomputes_paired_summary_and_refuses_incomplete_data(tmp_path):
+    destination = tmp_path / "results"
+    report = run(destination, suite="synthetic", seeds=2, workers=1)
+    assert summarize_archive(destination) == report
+    with pytest.raises(FileExistsError):
+        run(destination, suite="synthetic", seeds=2, workers=1)
+    (destination / "records.jsonl.gz").write_bytes(b"wrong")
+    with pytest.raises(ValueError, match="digest"):
+        summarize_archive(destination)
+
+
+def test_public_search_matches_paired_campaign_on_the_same_draws():
+    from aster_hpo.selection import paired_search
+    from benchmarks.synthetic import SyntheticObjective, pool
+
+    for seed in range(10):
+        result = paired_search(
+            SyntheticObjective("near_ties"),
+            pool(seed, 6),
+            budget=BUDGET,
+            pilot=6,
+            finalists=3,
+            seed=seed,
+        )
+        row = campaign("near_ties", seed)
+        assert result.winner == row["methods"]["paired"]["winner"]
+        assert list(result.finalists) == row["methods"]["paired"]["retained"]
+        assert [t.losses for t in result.screen.trials] == row["draws"]["search"]
+        for index, trial in zip(result.finalists, result.final.trials, strict=True):
+            assert trial.losses == row["draws"]["finalist"][index][:20]
+
+
+def test_resume_rejects_protocol_changes_and_audits_old_results(tmp_path):
+    output = tmp_path / "run"
+    first = run(output, suite="synthetic", seeds=1, workers=1)
+    with pytest.raises(ValueError, match="settings"):
+        run(output, suite="synthetic", seeds=3, workers=1, resume=True)
+    target = next((output / "runs").glob("*.json"))
+    target.unlink()
+    assert first == run(output, suite="synthetic", seeds=1, workers=1, resume=True)
+
+
+def test_fine_tuning_keeps_width_and_audits_in_a_separate_phase():
+    widths, rates = set(), set()
+
+    def objective(config, replication):
+        widths.add(config["width"])
+        rates.add(config["learning_rate"])
+        return config["regularization"]
+
+    row = campaign("hedging_local", 105, objective=objective)
+    assert widths == {8} and 0.024 <= min(rates) < max(rates) <= 0.0375
+    assert sum(map(len, row["draws"]["audit"])) >= 24
+    replay(row)
+
+
+def test_archive_refuses_unreported_design_change(tmp_path):
+    import json
+
+    output = tmp_path / "suite"
+    run(output, suite="synthetic", seeds=1, workers=1)
+    path = output / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["budget"] = BUDGET + 1
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="design"):
+        summarize_archive(output)

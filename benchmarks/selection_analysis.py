@@ -24,7 +24,7 @@ def _validate(record, methods, budget):
     if not isinstance(outcomes, dict) or outcomes.keys() != methods:
         raise ValueError("Missing or unexpected method")
     optimum = record.get("optimum")
-    if record["case"] == "hedging":
+    if record["case"] in ("hedging", "hedging_local"):
         if optimum is not None:
             raise ValueError("Audit MSE has no known optimum")
     elif not _ids(optimum):
@@ -101,7 +101,7 @@ def summarize(records, *, cases, seeds, methods, budget, epsilon):
             runs = [row["methods"][name] for row in rows]
             losses = [run["loss"] for run in runs]
             lost = above = None
-            if case != "hedging":
+            if case not in ("hedging", "hedging_local"):
                 above = sum(loss > epsilon for loss in losses)
                 lost = sum(
                     set(row["optimum"]).isdisjoint(run["retained"])
