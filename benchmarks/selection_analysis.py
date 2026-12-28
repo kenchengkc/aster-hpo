@@ -62,8 +62,8 @@ def _paired(differences):
     }
 
 
-def summarize(records, *, cases, seeds, methods, budget, epsilon):
-    """Report loss minus uniform, with descriptive paired 95% t intervals."""
+def summarize(records, *, cases, seeds, methods, budget, epsilon, baseline="uniform"):
+    """Report loss minus baseline, with descriptive paired 95% t intervals."""
     cases, seeds, methods = tuple(cases), validate_seeds(seeds), tuple(methods)
     for names in (cases, methods):
         if (
@@ -72,6 +72,8 @@ def summarize(records, *, cases, seeds, methods, budget, epsilon):
             or len(set(names)) != len(names)
         ):
             raise ValueError("Cases and methods require distinct nonempty names")
+    if baseline not in methods:
+        raise ValueError("Unknown comparison method")
     if (
         "uniform" not in methods
         or type(budget) is not int
@@ -112,9 +114,9 @@ def summarize(records, *, cases, seeds, methods, budget, epsilon):
                 "mean_loss": mean(losses),
                 "above_epsilon": above,
                 "all_optima_lost": lost,
-                "vs_uniform": _paired(
+                f"vs_{baseline}": _paired(
                     [
-                        loss - row["methods"]["uniform"]["loss"]
+                        loss - row["methods"][baseline]["loss"]
                         for row, loss in zip(rows, losses, strict=True)
                     ]
                 ),

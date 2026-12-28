@@ -104,6 +104,8 @@ def campaign(case, seed, *, objective=None, saved=None):
                     raise ValueError("Missing replication") from exc
             if type(value) not in (float, int) or not math.isfinite(value):
                 raise ValueError("Expected finite loss")
+            if case in HEDGING and value < 0:
+                raise ValueError("MSE cannot be negative")
             values.append(value)
         return values[:count]
 
@@ -153,8 +155,16 @@ def campaign(case, seed, *, objective=None, saved=None):
 
 
 def replay(record):
-    """Recompute every screen, allocation, winner and audit from a stored loss panel."""
-    actual = campaign(record["case"], record["seed"], saved=record["draws"])
+    """Recompute synthetic outcomes from the seed, and hedges from their loss panel."""
+    case, seed = record["case"], record["seed"]
+    if case in HEDGING:
+        if not isinstance(record.get("draws"), dict):
+            raise ValueError("Missing audit panel")
+        actual = campaign(case, seed, saved=record["draws"])
+    else:
+        actual = campaign(case, seed)
+        if "draws" not in record:
+            del actual["draws"]
     if record != actual:
         raise ValueError("Record differs from replay")
 
@@ -168,7 +178,7 @@ def _job(spec):
     write_json(path, record)
 
 
-def _summary(manifest, records):
+def _summary(manifest, records, baseline="uniform"):
     return summarize(
         records,
         cases=manifest["cases"],
@@ -176,6 +186,7 @@ def _summary(manifest, records):
         methods=METHODS,
         budget=BUDGET,
         epsilon=EPSILON,
+        baseline=baseline,
     )
 
 
@@ -183,7 +194,7 @@ def _sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def summarize_archive(output):
+def summarize_archive(output, *, baseline="uniform"):
     output = Path(output)
     manifest = read_json(output / "manifest.json")
     expected = _design(manifest["suite"], len(manifest["seeds"]))
@@ -195,9 +206,8 @@ def summarize_archive(output):
     with gzip.open(path, "rt") as handle:
         records = [json.loads(line) for line in handle]
     for row in records:
-        if row["case"] in HEDGING:
-            replay(row)
-    return _summary(manifest, records)
+        replay(row)
+    return _summary(manifest, records, baseline)
 
 
 def _design(suite, seeds):
@@ -257,7 +267,7 @@ def run(output, *, suite, seeds, workers, resume=False):
         row = read_json(path)
         if (case, seed) != (row["case"], row["seed"]):
             raise ValueError("Mismatched run identity")
-        if case in HEDGING:
+        if resume or case in HEDGING:
             replay(row)
         records.append(row)
     summary = _summary(manifest, records)
@@ -278,10 +288,19 @@ def main():
     parser.add_argument("--seeds", type=int, default=2)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--baseline", choices=METHODS, help="Reference for paired differences (report only)"
+    )
     args = parser.parse_args()
     if args.suite == "report":
-        print(json.dumps(summarize_archive(args.output), indent=2))
+        print(
+            json.dumps(
+                summarize_archive(args.output, baseline=args.baseline or "uniform"), indent=2
+            )
+        )
     else:
+        if args.baseline:
+            parser.error("--baseline applies only to report")
         run(
             args.output,
             suite=args.suite,

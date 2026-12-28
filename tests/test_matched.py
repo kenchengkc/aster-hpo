@@ -117,3 +117,43 @@ def test_archive_refuses_unreported_design_change(tmp_path):
     path.write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match="design"):
         summarize_archive(output)
+
+
+def test_resume_checks_synthetic_outcomes_even_when_valid_shapes_match(tmp_path):
+    from benchmarks.common import read_json, write_json
+
+    output = tmp_path / "continued"
+    run(output, suite="synthetic", seeds=1, workers=1)
+    path = next((output / "runs").glob("near_ties-*.json"))
+    row = read_json(path)
+    for entry in row["methods"].values():
+        entry["retained"] = list(reversed(entry["retained"]))
+    write_json(path, row)
+    with pytest.raises(ValueError, match="replay"):
+        run(output, suite="synthetic", seeds=1, workers=1, resume=True)
+
+
+def test_replay_detects_invented_synthetic_regret():
+    row = campaign("near_ties", 955)
+    del row["draws"]
+    replay(row)
+    row["methods"]["race"]["loss"] += 0.01
+    with pytest.raises(ValueError, match="replay"):
+        replay(row)
+
+
+def test_comparison_uses_paired_seeds_and_the_selected_reference(tmp_path):
+    output = tmp_path / "contrast"
+    run(output, suite="synthetic", seeds=3, workers=1)
+    compared = summarize_archive(output, baseline="mean")
+    case = compared["near_ties"]
+    delta = case["paired"]["vs_mean"]["mean_difference"]
+    assert delta == pytest.approx(case["paired"]["mean_loss"] - case["mean"]["mean_loss"])
+    assert case["mean"]["vs_mean"]["ties"] == 3
+    with pytest.raises(ValueError):
+        summarize_archive(output, baseline="missing")
+
+
+def test_negative_observed_hedge_mse_is_invalid_even_for_losers():
+    with pytest.raises(ValueError, match="MSE"):
+        campaign("hedging", 22, objective=lambda config, replication: -0.01)
