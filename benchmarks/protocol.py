@@ -1,6 +1,5 @@
 """Freeze financial study settings before collecting comparative results."""
 
-import hashlib
 import json
 import math
 import os
@@ -9,14 +8,10 @@ from pathlib import Path
 
 from aster_hpo import ASHA
 
-from .common import environment, validate_seeds
+from .common import digest, environment, validate_seeds
 from .hedging import Market, hedging_pool, validate_backend
 
 METHODS = ("serial_full", "parallel_full", "asha", "race")
-
-
-def digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
 def source_fingerprint(*, root=None):

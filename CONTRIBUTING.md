@@ -1,44 +1,40 @@
 # Contributing to Aster
 
-Thanks for helping build a useful and reproducible research tool. Small changes with
-clear motivation and evidence are easiest to review.
-
-## Get started
-
-Fork the repository, clone your fork, create a virtual environment, and install:
+Use Python 3.11+ in a virtual environment. From the repository root, run
+the same checks as [CI](.github/workflows/ci.yml).
 
 ```bash
 python -m pip install -e '.[dev,benchmark]'
-python -m pytest
+python -m pytest -q
+ruff check .
+ruff format --check .
+python -m build
 ```
 
-Use a descriptive branch such as `fix/seed-validation` or `feat/asha-scheduler`.
-Open an issue before large API changes so the design can be discussed. Small fixes,
-documentation corrections, and regression tests can go directly to a pull request.
+See the [native tests](.github/workflows/native.yml) for C++ changes and
+the [CUDA guide](docs/CUDA_WORKFLOW.md) for GPU setup.
 
-## Before a pull request
+## Pull requests
 
-- Explain the concrete problem and resulting behavior.
-- Add meaningful tests for changes to scheduling, statistics, seeds, budgets, or failures.
-- Run `python -m pytest`, `ruff check .`, `ruff format --check .`, and `python -m build`.
-- Update documentation when behavior or the public API changes.
-- Keep unrelated changes separate and preserve backward compatibility where practical.
+Open an issue before a large API change. Small fixes and regression tests
+can go directly to a pull request. Describe the problem, test the new
+behavior and update any affected examples or documentation. Keep unrelated
+changes separate and preserve backward compatibility where practical.
 
-## Research standards
+The [roadmap](ROADMAP.md) lists open research and engineering questions.
 
-State assumptions, keep optimization and audit data separate, and label heuristic methods.
-Do not introduce performance claims based on one seed or unbalanced hardware budgets.
-Report losing cases as well as winning cases. Benchmark contributions should include the
-command, code revision, hardware, thread settings, seeds, dependencies, and raw results.
-Do not commit private financial data or credentials.
+## Research results
 
-Good first contributions include input-validation tests, a new controlled-noise objective,
-Windows process-pool verification, and improvements to the result schema documentation.
-Larger priorities are in [ROADMAP.md](ROADMAP.md).
+Separate search from audit data. State assumptions, identify heuristic
+methods, and report cases where they fail. Compare methods on matched
+budgets and multiple seeds. Include the command, revision, hardware, thread
+settings, seeds, dependencies and raw results. Follow the
+[reproduction guide](docs/BENCHMARKING.md). Keep credentials and private
+financial data out of the repository.
 
-## Review and licensing
+## Licensing
 
-The maintainer reviews API and research-method changes. By submitting a contribution,
-you agree that it may be distributed under this project's MIT license. Only submit code,
-documentation, and data that you have the right to share. No contributor license agreement
-is required.
+The maintainer reviews API and research changes. Submit only material you
+have the right to share under the [MIT License](LICENSE). By submitting,
+you agree to distribution under those terms. No contributor license
+agreement is required.

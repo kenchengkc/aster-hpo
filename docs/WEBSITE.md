@@ -1,73 +1,47 @@
 # Project website
 
-The recruiter-facing website lives in `website/`. It uses plain HTML, CSS, and a small
-JavaScript enhancement for copying installation commands. No package installation,
-application server, simulation worker, database, or runtime build is required to serve it.
-
-## Local preview
-
-From the repository root:
+The [Aster website](https://aster-hpo.vercel.app/) serves static HTML, CSS,
+JavaScript and saved results from [website/](../website/). It runs no
+experiments. Preview it from the repository root.
 
 ```bash
 python3 -m http.server 4173 --bind 127.0.0.1 --directory website
 ```
 
-Open `http://127.0.0.1:4173`. Stop the local server with Ctrl+C when finished. This preview
-server is unrelated to optimization jobs or the hosted site.
+Open [localhost](http://127.0.0.1:4173) and stop the server with Ctrl+C.
 
 ## Vercel configuration
 
-Use the existing `aster-hpo` project with these settings:
-
-- Root directory: `website`
-- Framework preset: Other (`null` in the API)
-- Build command: empty
-- Install command: empty
-- Output directory: `.`
-
-The configuration file is `website/vercel.json`. The project root must be `website`:
-publishing `.` from the repository root would include unintended files and can trigger
-Python application detection. The Python library is not an ASGI/WSGI application and
-does not need a Vercel Python entrypoint. Keep the production branch set to `main`.
-
-The hosted page serves saved files. It never launches experiments in response to a visit.
+The `aster-hpo` project publishes `main`. Set the root directory to
+`website`, the framework preset to Other and the output directory to
+`.`. Leave the build and install commands empty. Publishing the repository
+root would expose unrelated files and could trigger Python application
+detection. See [vercel.json](../website/vercel.json).
 
 ## Evidence snapshot
 
-`website/evidence/manifest.json` identifies the library revision, command, seed, capture
-date, and hashes for the raw JSON in `website/evidence/smoke/`. The capture uses the
-existing noisy-quadratic example, not a financial simulation or a performance benchmark.
-The site's figures show per-candidate allocation for that specific saved run.
+The [manifest](../website/evidence/manifest.json) records the revision, seed,
+capture date and hashes for the [noisy quadratic example](../examples/noisy_quadratic.py).
+The figures illustrate how many runs each candidate received. Process
+scheduling can change that allocation even with identical seeds.
 
-To produce a new snapshot, first install the package as described in the root README:
+Refresh the snapshot separately from deployment. After installing Aster,
+run the following commands to replace the saved example and render both
+figures for 16 candidates with a cap of 27 runs.
 
 ```bash
 python examples/noisy_quadratic.py --workers 2 --configs 16 --seed 17 --output website/evidence/smoke
+python scripts/render_website_evidence.py
 ```
 
-Then update the manifest, its file hashes, the displayed capture date, counts, and figure
-descriptions to match the new output. Run `python scripts/render_website_evidence.py`
-to regenerate the static SVG allocation figures (16 candidates, replication cap 27). Do not change the snapshot during deployment. Asynchronous
-scheduling can change allocation on later runs even with identical seeds.
-
-Keep planned capabilities and completed work distinct. Do not present this smoke test as
-a speedup, quality guarantee, financial result, or large-scale execution benchmark.
+Update the manifest, hashes, displayed date, counts and figure descriptions
+together. Keep this example separate from the measured financial benchmarks.
 
 ## Verification before publishing
 
-Check local links and evidence files; run `node --check website/assets/site.js`; inspect
-the page at desktop and mobile widths, with enlarged text and JavaScript disabled; and
-check keyboard navigation and the copy control. When clipboard access is unavailable,
-the control selects the commands for manual copying.
-
-After deployment, verify that the production URL is publicly readable without signing in
-and that CSS, JavaScript, and evidence JSON load successfully. Preview deployments may
-remain protected. Confirm that the deployment contains no Python functions.
-
-## Visual direction
-
-The layout retains Optuna-inspired navigation and generous reading text, with a
-restrained academic presentation: a pale blue introduction, left-aligned research
-sections, and unboxed method summaries. Arial is used throughout the interface and
-figures; code blocks alone use monospace. Body text is 18px, with no tiny labels or
-decorative divider lines. No external font or frontend dependencies are required.
+- Check links and evidence files, then run `node --check website/assets/site.js`.
+- Test desktop and mobile widths, enlarged text, keyboard navigation and
+  browsing with JavaScript disabled. Check that the copy button selects the
+  commands when clipboard access fails.
+- After deployment, verify public access to the production URL, CSS,
+  JavaScript and evidence files. Confirm no Python functions were deployed.

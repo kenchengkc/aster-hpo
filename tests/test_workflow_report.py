@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from benchmarks.cuda_workflow import _read
+from benchmarks.common import read_json
 from benchmarks.workflow_report import EVIDENCE, render_report
 
 
 @pytest.fixture(scope="module")
 def evidence():
-    return _read(EVIDENCE / "manifest.json"), _read(EVIDENCE / "records.json")
+    return read_json(EVIDENCE / "manifest.json"), read_json(EVIDENCE / "records.json")
 
 
 def test_archived_medians_and_paired_speedups_without_site_packages():
@@ -44,4 +44,12 @@ def test_invalid_duration_names_campaign_and_clock(evidence, duration):
     manifest, records = evidence
     bad = {**records[0], "process_seconds": duration}
     with pytest.raises(ValueError, match="tiny-31000-numpy-full-w1.*process_seconds"):
+        render_report(manifest, [bad, *records[1:]])
+
+
+def test_duplicate_metric_cannot_overwrite_an_observation(evidence):
+    manifest, records = evidence
+    first = records[0]
+    bad = {**first, "metrics": [*first["metrics"], first["metrics"][0]]}
+    with pytest.raises(ValueError, match="duplicate.*metric"):
         render_report(manifest, [bad, *records[1:]])

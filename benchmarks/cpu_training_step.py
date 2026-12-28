@@ -12,7 +12,7 @@ from aster_hpo.runtime import thread_limits
 
 from .common import environment
 from .cpu_training import BACKENDS
-from .cuda_workflow import source_identity
+from .workflow_records import source_identity
 
 RTOL, ATOL = 1e-10, 1e-12
 

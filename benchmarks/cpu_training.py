@@ -8,16 +8,15 @@ from datetime import UTC, datetime
 from itertools import combinations
 from pathlib import Path
 
-from .common import environment, validate_seeds, write_json
-from .cuda_workflow import (
+from .common import digest, environment, validate_seeds, write_json
+from .cuda_workflow import run_campaigns
+from .workflow_records import (
     ATOL,
     RTOL,
     THREAD_VARIABLES,
-    _compare_pairs,
-    _digest,
-    _finite,
-    run_campaigns,
+    compare_pairs,
     source_identity,
+    validate_duration,
     validate_record,
 )
 
@@ -63,7 +62,7 @@ def build_jobs(protocol):
 
 def summarize(records, manifest):
     protocol = manifest["protocol"]
-    if manifest["protocol_sha256"] != _digest(protocol):
+    if manifest["protocol_sha256"] != digest(protocol):
         raise ValueError("CPU protocol differs from its saved fingerprint")
     runs = []
     by_seed_backend = {}
@@ -72,7 +71,7 @@ def summarize(records, manifest):
     for record, job in zip(records, manifest["jobs"], strict=True):
         if record["job"] != job or record["source_sha256"] != manifest["source"]["sha256"]:
             raise ValueError("CPU campaign does not match its manifest")
-        _finite(record.get("process_seconds"), "process_seconds", positive=True)
+        validate_duration(record.get("process_seconds"), "process_seconds", positive=True)
         if not record.get("timings"):
             raise ValueError("Missing CPU campaign timings")
         validate_record(record, protocol)
@@ -100,7 +99,7 @@ def summarize(records, manifest):
             (by_seed_backend[seed, reference], by_seed_backend[seed, candidate])
             for seed in protocol["seeds"]
         ]
-        compared = _compare_pairs(
+        compared = compare_pairs(
             pairs,
             protocol,
             adaptive=False,
@@ -135,7 +134,7 @@ def run(output, market):
     manifest = {
         "frozen_at": datetime.now(UTC).isoformat(),
         "protocol": protocol,
-        "protocol_sha256": _digest(protocol),
+        "protocol_sha256": digest(protocol),
         "environment": environment(),
         "source": source,
         "native": native,
