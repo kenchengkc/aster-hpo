@@ -22,8 +22,8 @@
     <meta content="website" property="og:type" />
     <meta content="summary" name="twitter:card" />
     <link href="/assets/mark.svg" rel="icon" type="image/svg+xml" />
-    <link href="/assets/style.css?v=7" rel="stylesheet" />
-    <script defer src="/assets/site.js?v=4"></script>
+    <link href="/assets/style.css?v=8" rel="stylesheet" />
+    <script defer src="/assets/site.js?v=5"></script>
     <script>
       window.va = window.va || function () {
         (window.vaq = window.vaq || []).push(arguments);
@@ -53,24 +53,23 @@
       <section aria-labelledby="overview-title" class="overview" id="overview">
         <div class="intro-grid">
           <p class="eyebrow">
-            Stochastic simulation · Systems engineering · Quantitative research
+            Machine learning · Simulation · Quantitative research
           </p>
           <h1 id="overview-title">
-            Parallel hyperparameter optimization for stochastic simulations
+            Hyperparameter search for noisy simulations
           </h1>
           <p class="lead">
-            Aster is an open-source hyperparameter optimization library for
-            noisy simulations. It combines adaptive replication, a recoverable
-            Python runtime, C++20 accounting, and resident CUDA training. Its
-            financial benchmark tunes neural hedging policies with transaction
-            costs.
+            Training the same model twice can give different results. Aster
+            compares candidates on the same simulated scenarios, can spend more
+            runs on close decisions and lets you test the winner on fresh data.
+            Try it on neural hedges with transaction costs.
           </p>
           <p class="research-byline">
             By Ken Cheng · Python / C++20 / CUDA · MIT license · Research
             software
           </p>
           <div class="intro-actions">
-            <a class="button" href="#evidence">View benchmark results</a
+            <a class="button" href="#selection">Compare search methods</a
             ><a href="#architecture"
               >View architecture <span aria-hidden="true">↓</span></a
             >
@@ -137,16 +136,82 @@
         id="evidence"
       >
         <p class="eyebrow">Benchmark results</p>
-        <h2 id="evidence-title">CPU allocation and CUDA performance studies</h2>
-        <p class="section-intro">
-          The CPU study measures how much work allocation can save. The CUDA
-          study measures a complete search-and-audit workflow after reducing
-          kernel launch overhead. Their workloads, machines, and timing
-          boundaries differ.
-        </p>
+        <h2 id="evidence-title">Selection quality and computing cost</h2>
+        <article aria-labelledby="selection-title" class="case-study" id="selection">
+          <div class="case-heading">
+            <span class="study-label">01 / Model selection</span>
+            <span class="study-meta">1,000 searches · 96 evaluations per search</span>
+          </div>
+          <h3 id="selection-title">How often does a search miss the target?</h3>
+          <p>
+            Each search picks one of six candidates. We know their expected
+            losses in these simulations. Regret is the difference between
+            the winner’s expected loss and the lowest one in the pool.
+            Set the largest gap you would accept.
+          </p>
+          <div id="selection-controls" hidden>
+            <div class="selection-options">
+              <label>Noise model
+                <select id="noise">
+                  <option value="near_ties">Near ties</option>
+                  <option value="shifted">Shifted optimum</option>
+                  <option value="heteroscedastic">Unequal variance</option>
+                  <option value="heavy_tail">Heavy tails</option>
+                  <option value="additive">Additive</option>
+                </select>
+              </label>
+              <label>Scenarios
+                <select id="scenarios">
+                  <option value="">Shared</option>
+                  <option value="_independent">Independent</option>
+                </select>
+              </label>
+              <label for="gap">Acceptable gap <span id="gap-value">0.005</span>
+                <input type="range" id="gap" value="5" min="0" max="40" step="1" />
+              </label>
+            </div>
+            <p class="small-note" id="model-note"></p>
+            <table class="selection-table">
+              <caption>Lower values are better. Changing the gap keeps the same winners.</caption>
+              <thead><tr><th scope="col">Method</th><th scope="col">Mean regret</th>
+                <th scope="col">Searches above the gap</th></tr></thead>
+              <tbody id="selection-rows"></tbody>
+            </table>
+          </div>
+          <p id="selection-result" aria-live="polite">
+            With shared scenarios and near ties, mean regret fell from 0.01982
+            with uniform allocation to 0.01483 with paired selection. The
+            advantage disappeared when the optimum shifted.
+          </p>
+          <details>
+            <summary>How the five methods spend their budget</summary>
+            <div class="details-body">
+              <p>All methods start with six evaluations per candidate.
+                Uniform splits the remaining 60 evenly. Racing applies a
+                single pruning check, keeps at least two candidates and
+                divides those 60 calls among the survivors. Both methods
+                use all observations to pick a winner.</p>
+              <p>Mean and paired selection each keep three finalists and
+                compare them on 20 fresh runs each. Mean ranks the pilot
+                averages. Paired scores the worst difference against a peer
+                after adding one standard error. Pooled keeps those same
+                finalists and includes the pilot when it picks a winner.</p>
+            </div>
+          </details>
+          <p>
+            <strong>Does this carry over to neural hedges?</strong>
+            We found no clear reduction in test error. Paired and uniform
+            selection chose the same model in 185 of 192 broad searches
+            and 156 of 192 searches near a fixed control. We tested each
+            winner on 24 fresh runs.
+          </p>
+          <a class="small-note" href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/MATCHED.md">
+            Protocol and seed-level results ↗
+          </a>
+        </article>
         <article aria-labelledby="cpu-title" class="case-study">
           <div class="case-heading">
-            <span class="study-label">01 / CPU allocation</span
+            <span class="study-label">02 / CPU allocation</span
             ><span class="study-meta"
               >20 optimizer seeds · Apple M5 · September 2026</span
             >
@@ -260,7 +325,7 @@
         </article>
         <article aria-labelledby="cuda-title" class="case-study">
           <div class="case-heading">
-            <span class="study-label">02 / CUDA workflow</span
+            <span class="study-label">03 / CUDA workflow</span
             ><span class="study-meta"
               >42 fresh campaign processes · A100 PCIe 40 GB · November
               2026</span

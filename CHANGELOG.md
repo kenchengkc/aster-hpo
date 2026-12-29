@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `aster_hpo.selection.paired_search` for a fixed number of simulation
+  calls. It scores paired pilot losses and compares finalists on new runs.
+  The [five-method study](docs/MATCHED.md) includes cases where it loses.
+
 - Add dependency-free `WorkerPool` reuse across `Study.optimize` and `audit`, with
   unique run tokens, fresh callable binding, fixed thread limits, bounded cleanup,
   and the existing timeout/cancellation/retry behavior. CPU and GPU objectives use
