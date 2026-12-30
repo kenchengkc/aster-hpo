@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="#ffffff" name="theme-color" />
+    <title>Studies | Aster</title>
+    <meta
+      name="description"
+      content="Three measured studies of Aster: choosing a model under a fixed budget, saving CPU work and running the search on a GPU."
+    />
+    <link href="https://aster-hpo.vercel.app/studies/" rel="canonical" />
+    <meta content="https://aster-hpo.vercel.app/studies/" property="og:url" />
+    <meta content="Studies" property="og:title" />
+    <meta
+      content="Three measured studies of Aster: choosing a model under a fixed budget, saving CPU work and running the search on a GPU."
+      property="og:description"
+    />
+    <meta content="article" property="og:type" />
+    <meta content="summary" name="twitter:card" />
+    <link href="/assets/mark.svg" rel="icon" type="image/svg+xml" />
+    <link href="/assets/style.css?v=9" rel="stylesheet" />
+    <script>
+      window.va = window.va || function () {
+        (window.vaq = window.vaq || []).push(arguments);
+      };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img alt="" height="34" src="/assets/mark.svg" width="34" />aster <small>0.3</small></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/#how">How it works</a>
+          <a href="/#gpu">CPU and GPU</a>
+          <a href="/#run">Run it</a>
+          <a aria-current="page" href="/studies/">Studies</a>
+          <a href="https://github.com/kenchengkc/aster-hpo">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro">
+        <div class="wrap">
+          <h1>Studies</h1>
+          <p>
+            Each page opens with what the measurements showed, then gives the tables, the limits
+            and the saved records. All of them use simulated data. They ran on different machines
+            with different protocols, so do not compare times across pages.
+          </p>
+        </div>
+      </section>
+      <section>
+        <div class="wrap">
+          <ol class="study-list">
+            <li>
+              <h2>
+                <a href="/studies/model-selection/"
+                  >Testing three finalists on fresh runs cut mean regret by 25.2% in near ties</a
+                >
+              </h2>
+              <p>
+                The gain disappeared when the best candidate was a noisy one, and neural hedges
+                showed no clear improvement.
+              </p>
+              <p class="fine">1,000 synthetic searches and 384 neural hedge searches, 96 runs each</p>
+            </li>
+            <li>
+              <h2>
+                <a href="/studies/cpu/"
+                  >Racing used 52.3% fewer training runs and picked the same settings on all 20 seeds</a
+                >
+              </h2>
+              <p>
+                That is one small workload. A separate test shows racing
+                dropping the true best candidate when candidates are nearly tied. C++ training is
+                measured here too.
+              </p>
+              <p class="fine">Apple M5, September and November 2026</p>
+            </li>
+            <li>
+              <h2>
+                <a href="/studies/cuda/"
+                  >The GPU beat four CPU workers by 2.57× on the larger workload and lost on the
+                  small one</a
+                >
+              </h2>
+              <p>
+                Combining GPU kernels took the small search from 4.625 s to 0.923 s. Four CPU
+                workers still finished it in 0.742 s.
+              </p>
+              <p class="fine">NVIDIA A100 PCIe 40 GB, November 2026, three seeds</p>
+            </li>
+          </ol>
+          <p style="margin-top: 26px">
+            <a href="/evidence/manifest.json">Evidence index and file checksums</a> cover the
+            reports, summaries and figures served here. The
+            <a href="https://github.com/kenchengkc/aster-hpo/tree/main/docs/evidence"
+              >repository</a
+            >
+            holds the raw archives and the
+            <a href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/BENCHMARKING.md">commands to reproduce each study</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          By <a href="https://github.com/kenchengkc">Ken Cheng</a>.
+          <a href="https://github.com/kenchengkc/aster-hpo/blob/main/LICENSE">MIT license</a>.
+        </p>
+        <nav aria-label="Studies">
+          <a href="/studies/model-selection/">Model selection study</a>
+          <a href="/studies/cpu/">CPU study</a>
+          <a href="/studies/cuda/">CUDA study</a>
+          <a href="/architecture/">Architecture</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

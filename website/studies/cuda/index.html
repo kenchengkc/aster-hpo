@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="#ffffff" name="theme-color" />
+    <title>CUDA study | Aster</title>
+    <meta
+      name="description"
+      content="On an A100, optimized CUDA finished the larger search 2.57 times faster than four CPU workers. On the small one, four CPU workers were faster."
+    />
+    <link href="https://aster-hpo.vercel.app/studies/cuda/" rel="canonical" />
+    <meta content="https://aster-hpo.vercel.app/studies/cuda/" property="og:url" />
+    <meta content="CUDA study" property="og:title" />
+    <meta
+      content="On an A100, optimized CUDA finished the larger search 2.57 times faster than four CPU workers. On the small one, four CPU workers were faster."
+      property="og:description"
+    />
+    <meta content="article" property="og:type" />
+    <meta content="summary" name="twitter:card" />
+    <link href="/assets/mark.svg" rel="icon" type="image/svg+xml" />
+    <link href="/assets/style.css?v=9" rel="stylesheet" />
+    <script>
+      window.va = window.va || function () {
+        (window.vaq = window.vaq || []).push(arguments);
+      };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img alt="" height="34" src="/assets/mark.svg" width="34" />aster <small>0.3</small></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/#how">How it works</a>
+          <a href="/#gpu">CPU and GPU</a>
+          <a href="/#run">Run it</a>
+          <a aria-current="true" href="/studies/">Studies</a>
+          <a href="https://github.com/kenchengkc/aster-hpo">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro">
+        <div class="wrap">
+          <p class="crumb"><a href="/studies/">Studies</a></p>
+          <h1>The GPU beat four CPU workers by 2.57× on the larger workload and lost on the small one</h1>
+          <p>
+            CUDA is NVIDIA’s platform for running code on a GPU. Here it runs the price simulation,
+            the training and the evaluation inside an ordinary Aster search. Every version used
+            the same random inputs, 64-bit arithmetic and the same loss.
+          </p>
+          <p class="meta">
+            42 searches, each in a fresh process, on one host with an NVIDIA A100 PCIe 40 GB.
+            Three seeds, November 2026.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="results-title" id="results">
+        <div class="wrap">
+          <h2 id="results-title">Time for a full search and audit</h2>
+          <p>
+            On the larger workload, optimized CUDA was 4.64× faster than one CPU worker and 2.57×
+            faster than four. On the small one it beat a single worker but not four.
+          </p>
+          <div aria-label="CUDA workflow results" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Median seconds across three seeds, with no early stopping.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Training / evaluation paths</th>
+                  <th scope="col">NumPy, 1 worker</th>
+                  <th scope="col">NumPy, 4 workers</th>
+                  <th scope="col">Original CUDA</th>
+                  <th scope="col">Optimized CUDA</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">128 / 2,048</th>
+                  <td>1.032</td>
+                  <td>0.742</td>
+                  <td>4.625</td>
+                  <td>0.923</td>
+                </tr>
+                <tr>
+                  <th scope="row">4,096 / 32,768</th>
+                  <td>16.720</td>
+                  <td>8.865</td>
+                  <td>5.264</td>
+                  <td>3.604</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">
+            Each search trained four candidates four times and audited the winner three times. Each
+            training run had 64 epochs and 12 trading intervals. Speedups are medians of the
+            per-seed ratios, so they need not equal the ratio of the medians in the table. This table covers 24 of the 42 searches. The other 18 used racing
+            and are in the <a href="/evidence/cuda-launch-2026-11-04/report.txt">full report</a>.
+          </p>
+          <h3>What the timer covers</h3>
+          <p>
+            Numerical imports, GPU setup, random inputs, transfers, simulation, training,
+            evaluation, scheduling, saving results, choosing the winner and auditing it. Checks run
+            earlier had already filled the shared compiler cache.
+          </p>
+          <h3>Counting Python startup and exit</h3>
+          <p>
+            Small optimized CUDA took 1.165 s against 1.124 s for one CPU worker, which is about
+            even. The larger workload took 16.809 s with one CPU worker, 8.970 s with four and
+            3.874 s with optimized CUDA. The speedups become 4.34× and 2.41×. NumPy remains the
+            default.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="kernels-title" id="kernels">
+        <div class="wrap">
+          <h2 id="kernels-title">Fewer, larger GPU calls</h2>
+          <p>
+            A kernel is one function launched on the GPU. The original version launched thousands of
+            short ones. Combining them cut the count in one small training and evaluation run by
+            96.7%. A full search also includes setup, data transfer and scheduling, so its speedup is
+            smaller.
+          </p>
+          <div aria-label="Kernel counts and search speedups" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Kernel launches in one profiled run, and speedup of a full search and audit.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Training paths</th>
+                  <th scope="col">Original kernels</th>
+                  <th scope="col">Combined kernels</th>
+                  <th scope="col">Search speedup</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">128</th>
+                  <td>10,985</td>
+                  <td>361</td>
+                  <td>4.96×</td>
+                </tr>
+                <tr>
+                  <th scope="row">4,096</th>
+                  <td>11,126</td>
+                  <td>5,174</td>
+                  <td>1.46×</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <figure>
+            <img
+              alt="Kernel counts beside search and audit times. Combining kernels cuts the small run from 10,985 launches to 361. On the larger workload, optimized CUDA is faster than both CPU setups."
+              height="768"
+              loading="lazy"
+              src="/evidence/cuda-launch-2026-11-04/launch-performance.png"
+              width="1760"
+            />
+            <figcaption>
+              Kernel counts come from separate profiled runs. They do not measure search speed.
+              <a href="/evidence/cuda-launch-2026-11-04/launch-performance.png">Open the saved figure</a>
+            </figcaption>
+          </figure>
+          <details>
+            <summary>Kernel changes, correctness and timing limits</summary>
+            <div class="details-body">
+              <p>
+                Batches of up to 512
+                paths, with a model width of up to 64, use four kernels per training epoch: forward
+                pass, trading costs and error, gradients and loss, and the Adam update. Larger
+                batches keep the CuPy gradient code and use only the combined Adam update.
+              </p>
+              <p>
+                Total GPU kernel time on the larger workload rose 6.8% even as elapsed time fell.
+                Fewer launches do not make the arithmetic in every kernel faster.
+              </p>
+              <p>
+                All 594 search runs and 126 audit runs succeeded. Seven financial metrics matched
+                within <code>rtol=1e-6, atol=1e-8</code>, and the compared versions picked the same
+                winners. Three seeds on one A100 say nothing about rare slow runs, other GPUs or
+                hedging quality in other markets.
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section aria-labelledby="run-title" id="run">
+        <div class="wrap">
+          <h2 id="run-title">Run the CUDA backend</h2>
+          <p>
+            On an NVIDIA machine with CUDA 13, install the optional backend from a source checkout
+            and use one worker per GPU.
+          </p>
+          <pre aria-label="CUDA commands" role="region" tabindex="0"><code>python -m pip install -e '.[benchmark,cuda13]'
+python -m examples.hedging --backend cuda --workers 1 \
+  --configs 4 --batch-paths 4096 --evaluation-paths 32768 \
+  --output results/hedging-cuda-first</code></pre>
+          <p>
+            The study used CUDA 13.2 and CuPy 14.2.0. If no GPU is available, the command stops
+            with an error. <a href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/CUDA_WORKFLOW.md">CUDA setup guide</a>
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="records-title">
+        <div class="wrap">
+          <h2 id="records-title">Records</h2>
+          <ul class="records">
+            <li><a href="/evidence/cuda-launch-2026-11-04/report.txt">Full report</a></li>
+            <li><a href="/evidence/cuda-launch-2026-11-04/summary.json">Summary (JSON)</a></li>
+            <li><a href="/evidence/cuda-launch-2026-11-04/profiles-summary.json">Profiler counts</a></li>
+            <li><a href="/evidence/cuda-launch-2026-11-04/validation.json">Validation checks</a></li>
+            <li><a href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/evidence/cuda-launch-2026-11-04/README.md">Raw records and checksums</a></li>
+          </ul>
+          <p class="fine" style="margin-top: 16px">
+            The study ran at commit <code>0d2e12b</code>, before Aster could reuse worker processes
+            between searches.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          By <a href="https://github.com/kenchengkc">Ken Cheng</a>.
+          <a href="https://github.com/kenchengkc/aster-hpo/blob/main/LICENSE">MIT license</a>.
+        </p>
+        <nav aria-label="Studies">
+          <a href="/studies/model-selection/">Model selection study</a>
+          <a href="/studies/cpu/">CPU study</a>
+          <a aria-current="page" href="/studies/cuda/">CUDA study</a>
+          <a href="/architecture/">Architecture</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="#ffffff" name="theme-color" />
+    <title>Architecture | Aster</title>
+    <meta
+      name="description"
+      content="One coordinator decides what runs next and saves every accepted result. Workers run the simulations with NumPy, C++ or CUDA."
+    />
+    <link href="https://aster-hpo.vercel.app/architecture/" rel="canonical" />
+    <meta content="https://aster-hpo.vercel.app/architecture/" property="og:url" />
+    <meta content="Architecture" property="og:title" />
+    <meta
+      content="One coordinator decides what runs next and saves every accepted result. Workers run the simulations with NumPy, C++ or CUDA."
+      property="og:description"
+    />
+    <meta content="article" property="og:type" />
+    <meta content="summary" name="twitter:card" />
+    <link href="/assets/mark.svg" rel="icon" type="image/svg+xml" />
+    <link href="/assets/style.css?v=9" rel="stylesheet" />
+    <script>
+      window.va = window.va || function () {
+        (window.vaq = window.vaq || []).push(arguments);
+      };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img alt="" height="34" src="/assets/mark.svg" width="34" />aster <small>0.3</small></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/#how">How it works</a>
+          <a href="/#gpu">CPU and GPU</a>
+          <a href="/#run">Run it</a>
+          <a href="/studies/">Studies</a>
+          <a href="https://github.com/kenchengkc/aster-hpo">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro">
+        <div class="wrap">
+          <h1>One process keeps the record. Workers run the simulations.</h1>
+          <p>
+            The Python core decides which candidate runs next, sends the work out and saves every
+            accepted result. NumPy, C++ and CUDA sit behind the function that returns a loss, so
+            the core depends on none of them.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="workflow-title" id="workflow">
+        <div class="wrap">
+          <h2 id="workflow-title">From candidates to an audited winner</h2>
+          <ol class="sequence">
+            <li>
+              <h3>Sample candidates and choose what runs next</h3>
+              <p>
+                Sampling gives a fixed pool of candidates. A full budget, stopping ASHA or the
+                replication race decides which seeded run comes next.
+              </p>
+              <code>sample_configs() → Study</code>
+            </li>
+            <li>
+              <h3>Save progress and send out work</h3>
+              <p>
+                The coordinator writes accepted results to SQLite when storage is on. Worker
+                processes run the attempts. An optional <code>WorkerPool</code> reuses them across
+                searches.
+              </p>
+              <code>coordinator → workers → objective</code>
+            </li>
+            <li>
+              <h3>Simulate and train</h3>
+              <p>
+                The objective is your function. In the hedging example it can use NumPy, a C++20
+                training step or CUDA.
+              </p>
+              <code>seeded inputs → loss</code>
+            </li>
+            <li>
+              <h3>Lock the winner, then audit it</h3>
+              <p>
+                The winner is fixed before it runs on separate audit seeds. The saved result
+                includes every loss, stopping decision, time and failure.
+              </p>
+              <code>audit() → mean and standard error</code>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section aria-labelledby="gpu-title" id="gpu-data-flow">
+        <div class="wrap">
+          <h2 id="gpu-title">What stays on the GPU</h2>
+          <p>
+            The CUDA backend uploads its inputs once per training run and returns only the final
+            metrics.
+          </p>
+          <div class="flow">
+            <div>
+              <h3>Host: seeded inputs</h3>
+              <p>NumPy draws the random shocks and starting weights, then uploads them.</p>
+            </div>
+            <div>
+              <h3>GPU: simulate, train, evaluate</h3>
+              <p>
+                Prices, positions, gradients, optimizer state and scratch memory stay on the
+                device.
+              </p>
+            </div>
+            <div>
+              <h3>Host: metrics</h3>
+              <p>The loss and financial metrics return to the search.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="features-title" id="features">
+        <div class="wrap">
+          <h2 id="features-title">What is built</h2>
+          <dl class="facts">
+            <dt>Three ways to spend runs</dt>
+            <dd>
+              Full budget, stopping ASHA and replication racing use the same candidate pool. A
+              separate opt-in function,
+              <a href="/studies/model-selection/">paired selection</a>, spends a fixed number of
+              runs.
+            </dd>
+            <dt>Recovery after a crash</dt>
+            <dd>
+              A search can resume from its SQLite file. Retries keep the same seeds. Limits on
+              attempts, total time and time per run are optional, and a search can be cancelled.
+            </dd>
+            <dt>Separate audits</dt>
+            <dd>
+              The chosen settings are locked before they run on fresh audit seeds. Training,
+              shared scenarios and audits draw from separate seeds.
+            </dd>
+            <dt>C++20 package</dt>
+            <dd>
+              An optional package computes the training loss and gradients for the neural hedge,
+              plus profit and loss, trading costs and turnover for a batch or one trade at a time.
+            </dd>
+            <dt>CUDA backend</dt>
+            <dd>
+              Simulation, training and evaluation share 64-bit arrays on the GPU. Small batches use
+              four kernels per training epoch.
+            </dd>
+            <dt>Reusable workers</dt>
+            <dd>
+              One process pool can serve several searches and audits. How much time that saves has
+              not been measured yet.
+            </dd>
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="limits-title" id="limits">
+        <div class="wrap">
+          <h2 id="limits-title">Limits</h2>
+          <h3>Statistics</h3>
+          <p>
+            Racing compares a candidate with the best eligible peer after 3 and 9 runs by default.
+            It drops the candidate when the mean loss difference minus two standard errors is above
+            zero. Checking repeatedly and choosing the peer from the same data make this a
+            heuristic, with no formal confidence guarantee. Audit statistics describe the winner
+            and do not test it. <a href="/studies/cpu/#pruning-limits">Cases where racing drops the
+            true best candidate</a>
+          </p>
+          <h3>Runtime</h3>
+          <p>
+            Aster runs on one machine, and the CUDA backend uses one GPU. It does not schedule work
+            across machines or GPUs. No timing study compares it with a complete external tuning
+            library.
+          </p>
+          <details>
+            <summary>Who owns workers and saved results</summary>
+            <div class="details-body">
+              <p>
+                The coordinator is the only process that writes to the journal, and it rejects late
+                or duplicate responses. Accepted runs survive a resume. Cancelling or timing out
+                stops the worker processes Aster started, with a bounded cleanup time.
+              </p>
+              <p>
+                With one worker and no time limits, runs happen in the calling process, so CUDA
+                caches persist there. A <code>WorkerPool</code> adds process isolation and reuse,
+                with a fixed size and thread limit, for one search at a time. Models, random paths
+                and optimizer state are rebuilt for every run.
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section aria-labelledby="status-title" id="status">
+        <div class="wrap">
+          <h2 id="status-title">Completed work and planned studies</h2>
+          <dl class="facts">
+            <dt>Measured</dt>
+            <dd>
+              <a href="/studies/model-selection/">Model selection at a fixed budget</a>,
+              <a href="/studies/cpu/">CPU racing and C++ training</a>, and
+              <a href="/studies/cuda/">the CUDA backend</a>. Each has saved records and a stated
+              timing scope.
+            </dd>
+            <dt>Built, not timed</dt>
+            <dd>
+              Reusable workers. Tests cover reuse, changed inputs, cancellation and recovery, but
+              the comparison with direct calls and fresh pools has not run, so no speedup is
+              claimed. <a href="/evidence/worker-pools.txt">Worker pool API</a>,
+              <a href="/evidence/persistent-benchmark.txt">planned protocol</a>
+            </dd>
+            <dt>Next</dt>
+            <dd>
+              Time repeated searches, try harder market models and larger GPU batches, and compare
+              with complete external tuning libraries.
+              <a href="https://github.com/kenchengkc/aster-hpo/blob/main/ROADMAP.md">Roadmap</a>
+            </dd>
+          </dl>
+          <p style="margin-top: 22px">
+            Contributions are welcome.
+            <a href="https://github.com/kenchengkc/aster-hpo/blob/main/CONTRIBUTING.md">Contributing guide</a>
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          By <a href="https://github.com/kenchengkc">Ken Cheng</a>.
+          <a href="https://github.com/kenchengkc/aster-hpo/blob/main/LICENSE">MIT license</a>.
+        </p>
+        <nav aria-label="Studies">
+          <a href="/studies/model-selection/">Model selection study</a>
+          <a href="/studies/cpu/">CPU study</a>
+          <a href="/studies/cuda/">CUDA study</a>
+          <a aria-current="page" href="/architecture/">Architecture</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

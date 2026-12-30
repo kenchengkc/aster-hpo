@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="#ffffff" name="theme-color" />
+    <title>CPU study | Aster</title>
+    <meta
+      name="description"
+      content="Racing used 52.3% fewer training runs and picked the same settings on 20 of 20 seeds of one simulated hedging workload. Includes C++ training times and cases where pruning loses."
+    />
+    <link href="https://aster-hpo.vercel.app/studies/cpu/" rel="canonical" />
+    <meta content="https://aster-hpo.vercel.app/studies/cpu/" property="og:url" />
+    <meta content="CPU study" property="og:title" />
+    <meta
+      content="Racing used 52.3% fewer training runs and picked the same settings on 20 of 20 seeds of one simulated hedging workload. Includes C++ training times and cases where pruning loses."
+      property="og:description"
+    />
+    <meta content="article" property="og:type" />
+    <meta content="summary" name="twitter:card" />
+    <link href="/assets/mark.svg" rel="icon" type="image/svg+xml" />
+    <link href="/assets/style.css?v=9" rel="stylesheet" />
+    <script>
+      window.va = window.va || function () {
+        (window.vaq = window.vaq || []).push(arguments);
+      };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img alt="" height="34" src="/assets/mark.svg" width="34" />aster <small>0.3</small></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/#how">How it works</a>
+          <a href="/#gpu">CPU and GPU</a>
+          <a href="/#run">Run it</a>
+          <a aria-current="true" href="/studies/">Studies</a>
+          <a href="https://github.com/kenchengkc/aster-hpo">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro">
+        <div class="wrap">
+          <p class="crumb"><a href="/studies/">Studies</a></p>
+          <h1>Racing used 52.3% fewer training runs and picked the same settings on all 20 seeds</h1>
+          <p>
+            The search trained a small NumPy network to hedge a simulated European call, with
+            costs for opening, rebalancing and closing the position. All methods chose among the
+            same six candidates, with at most nine runs each.
+          </p>
+          <p class="meta">20 seeds, Apple M5, September 2026</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="allocation-title" id="allocation">
+        <div class="wrap">
+          <h2 id="allocation-title">Racing against a full budget</h2>
+          <p>
+            With four workers each, racing finished a search 1.43× faster than running every
+            candidate nine times. That is the median of the per-seed ratios, with a 95% paired
+            bootstrap interval of [1.271, 1.828].
+          </p>
+          <div aria-label="CPU allocation results" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Search only. Mean number of training runs and median time across 20 seeds.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Workers</th>
+                  <th scope="col">Runs</th>
+                  <th scope="col">Search time</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Full budget</th>
+                  <td>1</td>
+                  <td>54.00</td>
+                  <td>5.771 s</td>
+                </tr>
+                <tr>
+                  <th scope="row">Full budget</th>
+                  <td>4</td>
+                  <td>54.00</td>
+                  <td>2.802 s</td>
+                </tr>
+                <tr>
+                  <th scope="row">Stopping ASHA</th>
+                  <td>4</td>
+                  <td>38.40</td>
+                  <td>2.275 s</td>
+                </tr>
+                <tr class="chosen">
+                  <th scope="row">Replication race</th>
+                  <td>4</td>
+                  <td>25.75</td>
+                  <td>1.896 s</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">
+            ASHA is a rank-based stopping rule used by other tuning libraries. Search time includes
+            worker startup and saving results, and excludes the audits. A median of per-seed ratios
+            need not equal the ratio of the medians in the table.
+          </p>
+          <figure>
+            <img
+              alt="Four search methods plotted by search time and audited hedging error. All four have the same audited error. Racing takes the least time."
+              height="778"
+              loading="lazy"
+              src="/evidence/cpu-2026-09-24/quality_time.png"
+              width="1138"
+            />
+            <figcaption>
+              All methods picked the same settings within each seed, so they share one mean audited
+              squared hedging error, 0.000433374. The vertical bars are nominal intervals for that
+              mean, not bounds on the difference between methods.
+              <a href="/evidence/cpu-2026-09-24/quality_time.png">Open the saved figure</a>
+            </figcaption>
+          </figure>
+          <h3>What this does not show</h3>
+          <p>
+            All 20 paired audit differences were zero. With no variation, the planned test gives no
+            bound, so matching winners here do not prove that racing keeps quality in general. The
+            first report called this non-inferior. It was corrected after the run. This is one
+            simulated market on one machine.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="pruning-title" id="pruning-limits">
+        <div class="wrap">
+          <h2 id="pruning-title">When early stopping drops the best candidate</h2>
+          <p>
+            In a separate synthetic test, the true best of 12 candidates is known. When candidates
+            were nearly tied, racing dropped a true best candidate in 11 of 20 searches. The full
+            budget keeps every candidate, but noise can still make it choose the wrong one.
+          </p>
+          <div aria-label="Racing diagnostics by noise model" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Shared scenarios, candidates in forward order, 20 seeds. Full budget uses 324 runs.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Noise model</th>
+                  <th scope="col">Full budget mean regret</th>
+                  <th scope="col">Racing mean regret</th>
+                  <th scope="col">Racing mean runs</th>
+                  <th scope="col">Dropped a true best</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Additive</th>
+                  <td>0.000000</td>
+                  <td>0.000000</td>
+                  <td>60.0</td>
+                  <td>0 of 20</td>
+                </tr>
+                <tr>
+                  <th scope="row">Unequal variance</th>
+                  <td>0.005804</td>
+                  <td>0.001954</td>
+                  <td>101.4</td>
+                  <td>1 of 20</td>
+                </tr>
+                <tr>
+                  <th scope="row">Heavy tails</th>
+                  <td>0.001954</td>
+                  <td>0.001954</td>
+                  <td>97.8</td>
+                  <td>1 of 20</td>
+                </tr>
+                <tr>
+                  <th scope="row">Near ties</th>
+                  <td>0.027131</td>
+                  <td>0.023467</td>
+                  <td>197.1</td>
+                  <td>11 of 20</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">
+            Regret is the gap between the winner’s expected loss and the best in the pool. The
+            <a href="/evidence/cpu-2026-09-24/diagnostic-summary.json">full summary</a> has the
+            independent-scenario and reverse-order cases.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="training-title" id="training">
+        <div class="wrap">
+          <h2 id="training-title">C++ training cut the larger search from 8.913 s to 2.873 s</h2>
+          <p>
+            A later study kept every run and changed only the code that computes the training loss
+            and gradients. It used one worker, a full budget and three seeds, also on an Apple M5.
+          </p>
+          <div aria-label="CPU training results" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Median time for one search and audit, November 2026.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Training / evaluation paths</th>
+                  <th scope="col">NumPy</th>
+                  <th scope="col">NumPy, reused arrays</th>
+                  <th scope="col">C++</th>
+                  <th scope="col">C++ speedup over NumPy</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">128 / 2,048</th>
+                  <td>0.455 s</td>
+                  <td>0.379 s</td>
+                  <td>0.236 s</td>
+                  <td>1.98× (1.93 to 2.49×)</td>
+                </tr>
+                <tr>
+                  <th scope="row">4,096 / 32,768</th>
+                  <td>8.913 s</td>
+                  <td>5.791 s</td>
+                  <td>2.873 s</td>
+                  <td>3.06× (2.60 to 3.10×)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine">
+            Speedups are medians of per-seed ratios, with the range across the three seeds. All
+            three versions picked the same settings for each seed, and their financial metrics
+            agreed within the study’s tolerances. On macOS the C++ code calls Apple’s Accelerate
+            library, so Linux needs its own measurement. The GPU study ran on another machine, so
+            its times are not comparable with these.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="run-title" id="run">
+        <div class="wrap">
+          <h2 id="run-title">Run the hedging example</h2>
+          <p>
+            From a source checkout with an active virtual environment, this compares fixed and
+            racing budgets on four neural hedges. Use a new output directory each time.
+          </p>
+          <pre aria-label="Hedging example commands" role="region" tabindex="0"><code>python -m pip install -e '.[benchmark]'
+python -m examples.hedging --workers 2 --configs 4 \
+  --output results/hedging-first</code></pre>
+          <p>
+            It is a small pilot, not a rerun of either study. NumPy is the default. To train in C++,
+            install the optional package. It needs a C++20 compiler.
+          </p>
+          <pre aria-label="C++ backend commands" role="region" tabindex="0"><code>python -m pip install ./native
+python -m examples.hedging --backend native --workers 1 --configs 4 \
+  --output results/native-hedging</code></pre>
+        </div>
+      </section>
+
+      <section aria-labelledby="records-title">
+        <div class="wrap">
+          <h2 id="records-title">Records</h2>
+          <ul class="records">
+            <li><a href="/evidence/cpu-2026-09-24/report.txt">Allocation report</a></li>
+            <li><a href="/evidence/cpu-2026-09-24/summary.json">Allocation summary (JSON)</a></li>
+            <li><a href="/evidence/cpu-2026-09-24/manifest.json">Allocation run manifest</a></li>
+            <li><a href="/evidence/cpu-2026-09-24/protocol.json">Protocol fixed before the run</a></li>
+            <li><a href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/evidence/cpu-training-2026-11-28/README.md">C++ training report and raw records</a></li>
+          </ul>
+          <p class="fine" style="margin-top: 16px">
+            The allocation study ran at commit <code>bef29bf</code>. Its reporting was corrected at
+            <code>89e75c6</code>. The training study ran at <code>c1fca97</code>.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          By <a href="https://github.com/kenchengkc">Ken Cheng</a>.
+          <a href="https://github.com/kenchengkc/aster-hpo/blob/main/LICENSE">MIT license</a>.
+        </p>
+        <nav aria-label="Studies">
+          <a href="/studies/model-selection/">Model selection study</a>
+          <a aria-current="page" href="/studies/cpu/">CPU study</a>
+          <a href="/studies/cuda/">CUDA study</a>
+          <a href="/architecture/">Architecture</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

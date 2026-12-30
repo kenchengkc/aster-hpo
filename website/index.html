@@ -4,26 +4,63 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1" name="viewport" />
     <meta content="#ffffff" name="theme-color" />
-    <title>Aster — Simulation optimization in Python, C++ and CUDA</title>
+    <title>Aster: hyperparameter search for noisy simulations</title>
     <meta
       name="description"
-      content="Aster provides reproducible hyperparameter optimization for stochastic simulations, with a Python runtime, C++20 accounting, resident CUDA training, and measured CPU/A100 workflows."
+      content="Aster is a Python library that compares candidates on shared random scenarios, stops clear losers early and checks the winner on fresh ones. Includes measured CPU and GPU studies."
     />
     <link href="https://aster-hpo.vercel.app/" rel="canonical" />
     <meta content="https://aster-hpo.vercel.app/" property="og:url" />
+    <meta content="Aster: hyperparameter search for noisy simulations" property="og:title" />
     <meta
-      content="Aster — Simulation optimization in Python, C++ and CUDA"
-      property="og:title"
-    />
-    <meta
-      content="Aster combines adaptive replication and CUDA kernels with recoverable experiment execution and independent audits for neural-hedging optimization."
+      content="Compare candidates on shared random scenarios, stop clear losers early and check the winner on fresh ones."
       property="og:description"
     />
     <meta content="website" property="og:type" />
     <meta content="summary" name="twitter:card" />
     <link href="/assets/mark.svg" rel="icon" type="image/svg+xml" />
-    <link href="/assets/style.css?v=8" rel="stylesheet" />
-    <script defer src="/assets/site.js?v=5"></script>
+    <link
+      as="font"
+      crossorigin
+      href="/assets/fonts/ibm-plex-sans-latin-400-normal.woff2"
+      rel="preload"
+      type="font/woff2"
+    />
+    <link
+      as="font"
+      crossorigin
+      href="/assets/fonts/ibm-plex-sans-latin-600-normal.woff2"
+      rel="preload"
+      type="font/woff2"
+    />
+    <link href="/assets/style.css?v=9" rel="stylesheet" />
+    <script>
+      // These sections moved to their own pages. Keep the old links working.
+      (function () {
+        const moved = {
+          "features": "/architecture/#features",
+          "features-title": "/architecture/#features",
+          "evidence": "/studies/",
+          "evidence-title": "/studies/",
+          "selection": "/studies/model-selection/",
+          "selection-title": "/studies/model-selection/",
+          "cpu-title": "/studies/cpu/",
+          "cuda-title": "/studies/cuda/",
+          "architecture": "/architecture/",
+          "architecture-title": "/architecture/",
+          "roadmap": "/architecture/#status",
+          "roadmap-title": "/architecture/#status",
+          "pending-title": "/architecture/#status"
+        };
+        function forward() {
+          const id = location.hash.slice(1);
+          if (Object.hasOwn(moved, id)) location.replace(moved[id]);
+        }
+        forward();
+        addEventListener("hashchange", forward);
+      })();
+    </script>
+    <script defer src="/assets/site.js?v=6"></script>
     <script>
       window.va = window.va || function () {
         (window.vaq = window.vaq || []).push(arguments);
@@ -33,730 +70,285 @@
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="masthead">
-      <a class="brand" href="#overview"
-        ><img alt="" height="40" src="/assets/mark.svg" width="40" />aster<span
-          class="version"
-          >0.3</span
-        ></a
-      >
-      <nav aria-label="Main navigation">
-        <a href="#features">Features</a><a href="#evidence">Benchmarks</a
-        ><a href="#architecture">Architecture</a><a href="#quickstart">Run it</a
-        ><a href="#roadmap">Status</a>
-      </nav>
-      <a class="source-link" href="https://github.com/kenchengkc/aster-hpo"
-        >GitHub <span aria-hidden="true">↗</span></a
-      >
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img alt="" height="34" src="/assets/mark.svg" width="34" />aster <small>0.3</small></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/#how">How it works</a>
+          <a href="/#gpu">CPU and GPU</a>
+          <a href="/#run">Run it</a>
+          <a href="/studies/">Studies</a>
+          <a href="https://github.com/kenchengkc/aster-hpo">GitHub</a>
+        </nav>
+      </div>
     </header>
     <main id="main">
-      <section aria-labelledby="overview-title" class="overview" id="overview">
-        <div class="intro-grid">
-          <p class="eyebrow">
-            Machine learning · Simulation · Quantitative research
-          </p>
-          <h1 id="overview-title">
-            Hyperparameter search for noisy simulations
-          </h1>
-          <p class="lead">
-            Training the same model twice can give different results. Aster
-            compares candidates on the same simulated scenarios, can spend more
-            runs on close decisions and lets you test the winner on fresh data.
-            Try it on neural hedges with transaction costs.
-          </p>
-          <p class="research-byline">
-            By Ken Cheng · Python / C++20 / CUDA · MIT license · Research
-            software
-          </p>
-          <div class="intro-actions">
-            <a class="button" href="#selection">Compare search methods</a
-            ><a href="#architecture"
-              >View architecture <span aria-hidden="true">↓</span></a
-            >
-          </div>
-        </div>
-      </section>
-      <section aria-labelledby="features-title" id="features">
-        <p class="eyebrow">Implementation</p>
-        <h2 id="features-title">Optimization methods and runtime features</h2>
-        <dl class="principles">
+      <section aria-labelledby="overview-title" class="hero" id="overview">
+        <div class="wrap">
           <div>
-            <dt>Adaptive simulation budgets</dt>
-            <dd>
-              Full-budget search, stopping ASHA, and replication racing share a
-              typed candidate pool. Paired outcomes guide which candidates
-              receive more simulation work.
-            </dd>
-          </div>
-          <div>
-            <dt>Recoverable experiments</dt>
-            <dd>
-              A coordinator owns the SQLite journal. Seed-preserving retries,
-              resume, attempt and wall-time limits, evaluation timeouts, and
-              cancellation make interrupted runs inspectable.
-            </dd>
-          </div>
-          <div>
-            <dt>Independent winner audits</dt>
-            <dd>
-              Aster locks the selected configuration before evaluating it with
-              fresh audit seeds. Training, shared market scenarios, and audit
-              randomness use separate namespaces.
-            </dd>
-          </div>
-          <div>
-            <dt>C++20 accounting</dt>
-            <dd>
-              An optional native companion computes hedge P&amp;L, transaction
-              costs, and turnover. It offers batch operations, caller-owned
-              output buffers, and a streaming ledger.
-            </dd>
-          </div>
-          <div>
-            <dt>Resident CUDA execution</dt>
-            <dd>
-              Simulation, neural training, and evaluation share float64 GPU
-              arrays. Fused kernels reduce launch overhead; small supported
-              batches use four training kernels per epoch.
-            </dd>
-          </div>
-          <div>
-            <dt>Reusable managed workers</dt>
-            <dd>
-              One owned process pool can serve successive searches and audits,
-              retaining healthy worker contexts and caches. Repeated-run
-              performance is still pending.
-            </dd>
-          </div>
-        </dl>
-      </section>
-      <section
-        aria-labelledby="evidence-title"
-        class="evidence-section"
-        id="evidence"
-      >
-        <p class="eyebrow">Benchmark results</p>
-        <h2 id="evidence-title">Selection quality and computing cost</h2>
-        <article aria-labelledby="selection-title" class="case-study" id="selection">
-          <div class="case-heading">
-            <span class="study-label">01 / Model selection</span>
-            <span class="study-meta">1,000 searches · 96 evaluations per search</span>
-          </div>
-          <h3 id="selection-title">How often does a search miss the target?</h3>
-          <p>
-            Each search picks one of six candidates. We know their expected
-            losses in these simulations. Regret is the difference between
-            the winner’s expected loss and the lowest one in the pool.
-            Set the largest gap you would accept.
-          </p>
-          <div id="selection-controls" hidden>
-            <div class="selection-options">
-              <label>Noise model
-                <select id="noise">
-                  <option value="near_ties">Near ties</option>
-                  <option value="shifted">Shifted optimum</option>
-                  <option value="heteroscedastic">Unequal variance</option>
-                  <option value="heavy_tail">Heavy tails</option>
-                  <option value="additive">Additive</option>
-                </select>
-              </label>
-              <label>Scenarios
-                <select id="scenarios">
-                  <option value="">Shared</option>
-                  <option value="_independent">Independent</option>
-                </select>
-              </label>
-              <label for="gap">Acceptable gap <span id="gap-value">0.005</span>
-                <input type="range" id="gap" value="5" min="0" max="40" step="1" />
-              </label>
+            <h1 id="overview-title">Hyperparameter search for noisy simulations</h1>
+            <p>
+              Training the same model twice can give different results. Aster tests every choice
+              of settings on the same random scenarios, drops the clear losers early and checks the
+              winner on fresh ones.
+            </p>
+            <div class="clone">
+              <code>git clone https://github.com/kenchengkc/aster-hpo</code>
             </div>
-            <p class="small-note" id="model-note"></p>
-            <table class="selection-table">
-              <caption>Lower values are better. Changing the gap keeps the same winners.</caption>
-              <thead><tr><th scope="col">Method</th><th scope="col">Mean regret</th>
-                <th scope="col">Searches above the gap</th></tr></thead>
-              <tbody id="selection-rows"></tbody>
-            </table>
+            <p class="links">
+              <a href="#run">Run a search</a>
+              <a href="https://github.com/kenchengkc/aster-hpo">Source on GitHub</a>
+            </p>
           </div>
-          <p id="selection-result" aria-live="polite">
-            With shared scenarios and near ties, mean regret fell from 0.01982
-            with uniform allocation to 0.01483 with paired selection. The
-            advantage disappeared when the optimum shifted.
-          </p>
-          <details>
-            <summary>How the five methods spend their budget</summary>
-            <div class="details-body">
-              <p>All methods start with six evaluations per candidate.
-                Uniform splits the remaining 60 evenly. Racing applies a
-                single pruning check, keeps at least two candidates and
-                divides those 60 calls among the survivors. Both methods
-                use all observations to pick a winner.</p>
-              <p>Mean and paired selection each keep three finalists and
-                compare them on 20 fresh runs each. Mean ranks the pilot
-                averages. Paired scores the worst difference against a peer
-                after adding one standard error. Pooled keeps those same
-                finalists and includes the pilot when it picks a winner.</p>
-            </div>
-          </details>
-          <p>
-            <strong>Does this carry over to neural hedges?</strong>
-            We found no clear reduction in test error. Paired and uniform
-            selection chose the same model in 185 of 192 broad searches
-            and 156 of 192 searches near a fixed control. We tested each
-            winner on 24 fresh runs.
-          </p>
-          <a class="small-note" href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/MATCHED.md">
-            Protocol and seed-level results ↗
-          </a>
-        </article>
-        <article aria-labelledby="cpu-title" class="case-study">
-          <div class="case-heading">
-            <span class="study-label">02 / CPU allocation</span
-            ><span class="study-meta"
-              >20 optimizer seeds · Apple M5 · September 2026</span
-            >
-          </div>
-          <h3 id="cpu-title">Replication allocation for neural hedging</h3>
-          <p>
-            A small NumPy network hedges a simulated European call, including
-            opening, rebalancing, and liquidation costs. Six candidate
-            configurations and a cap of nine replications are shared across
-            methods.
-          </p>
-          <dl class="metrics">
-            <div>
-              <dt>52.3%</dt>
-              <dd>fewer replications with racing</dd>
-            </div>
-            <div>
-              <dt>1.43×</dt>
-              <dd>median paired search speedup</dd>
-            </div>
-            <div>
-              <dt>20 / 20</dt>
-              <dd>seeds with the same selected configuration</dd>
-            </div>
-          </dl>
-          <div
-            class="table-wrap"
-            role="region"
-            aria-label="CPU allocation results"
-            tabindex="0"
-          >
-            <table>
-              <caption>
-                CPU study · search only · median time and mean replication count
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Method</th>
-                  <th scope="col">Workers</th>
-                  <th scope="col">Replications</th>
-                  <th scope="col">Search time</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Full budget</th>
-                  <td>1</td>
-                  <td>54.00</td>
-                  <td>5.771 s</td>
-                </tr>
-                <tr>
-                  <th scope="row">Full budget</th>
-                  <td>4</td>
-                  <td>54.00</td>
-                  <td>2.802 s</td>
-                </tr>
-                <tr>
-                  <th scope="row">Stopping ASHA</th>
-                  <td>4</td>
-                  <td>38.40</td>
-                  <td>2.275 s</td>
-                </tr>
-                <tr class="highlight-row">
-                  <th scope="row">Replication race</th>
-                  <td>4</td>
-                  <td>25.75</td>
-                  <td>1.896 s</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="measurement-note">
-            The 1.43× comparison pairs racing with four-worker full-budget
-            search within each seed; 95% paired bootstrap interval: [1.271,
-            1.828]. Search includes worker startup and journal writes;
-            independent audits are excluded. A paired median is calculated from
-            per-seed ratios, so it need not equal the ratio of table medians.
-          </p>
-          <figure class="study-figure">
-            <a href="/evidence/cpu-2026-09-24/quality_time.png"
-              ><img
-                loading="lazy"
-                alt="Four CPU search methods plotted by search time and independently audited hedging-error MSE. Audit outcomes coincide; racing requires less search time."
-                src="/evidence/cpu-2026-09-24/quality_time.png"
-                width="1138"
-                height="778"
-            /></a>
+          <figure class="race" data-mode="race" id="race">
+            <!-- render:race -->
+<div class="race-head">
+  <p class="count" aria-live="polite">
+    <span class="when-race"><b>72</b> of 432 runs, same winner</span>
+    <span class="when-full"><b>432</b> runs, every candidate gets 27</span>
+  </p>
+  <div class="seg" role="group" aria-label="Search method" hidden>
+    <button type="button" data-show="race" aria-pressed="true">Racing</button>
+    <button type="button" data-show="full" aria-pressed="false">Full search</button>
+  </div>
+</div>
+<p class="sr-only when-race">Grid of 16 candidates by 27 runs. Racing stops 15 candidates after 3 runs each and gives candidate 0 all 27, for 72 runs in total.</p>
+<p class="sr-only when-full">Grid of 16 candidates by 27 runs. The full search runs every candidate 27 times, for 432 runs in total. Candidate 0 has the lowest average loss.</p>
+<div class="plot" aria-hidden="true" style="--rows:16;--runs:27">
+  <div class="ids"><span class=won>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span></div>
+  <div class="cells">
+    <i style="--c:#bbcce3"></i><i style="--c:#b0c2db"></i><i style="--c:#acbed9"></i><i style="--c:#a7bad5"></i><i style="--c:#afc1db"></i><i style="--c:#a7bad5"></i><i style="--c:#a1b4d1"></i><i style="--c:#a4b7d3"></i><i style="--c:#abbdd8"></i><i style="--c:#9db1ce"></i><i style="--c:#c1d1e7"></i><i style="--c:#a4b7d3"></i><i style="--c:#a6b9d5"></i><i style="--c:#b3c5de"></i><i style="--c:#acbfd9"></i><i style="--c:#b7c8e0"></i><i style="--c:#a3b6d2"></i><i style="--c:#b5c6df"></i><i style="--c:#d0def1"></i><i style="--c:#a9bcd7"></i><i style="--c:#acbed9"></i><i style="--c:#9db1cf"></i><i style="--c:#abbed8"></i><i style="--c:#a7b9d5"></i><i style="--c:#afc1db"></i><i style="--c:#a0b4d1"></i><i style="--c:#a9bbd6"></i>
+    <i style="--c:#879dbf"></i><i style="--c:#7f97ba"></i><i style="--c:#7c94b8"></i><i class=saved style="--c:#7790b5"></i><i class=saved style="--c:#7e96b9"></i><i class=saved style="--c:#7790b4"></i><i class=saved style="--c:#718ab0"></i><i class=saved style="--c:#748db3"></i><i class=saved style="--c:#7a93b7"></i><i class=saved style="--c:#6d87ae"></i><i class=saved style="--c:#8aa0c1"></i><i class=saved style="--c:#748db2"></i><i class=saved style="--c:#778fb4"></i><i class=saved style="--c:#8199bc"></i><i class=saved style="--c:#7c94b8"></i><i class=saved style="--c:#849bbd"></i><i class=saved style="--c:#738cb2"></i><i class=saved style="--c:#839abc"></i><i class=saved style="--c:#8da3c4"></i><i class=saved style="--c:#7991b6"></i><i class=saved style="--c:#7b94b8"></i><i class=saved style="--c:#6d87ae"></i><i class=saved style="--c:#7b93b7"></i><i class=saved style="--c:#778fb4"></i><i class=saved style="--c:#7e96ba"></i><i class=saved style="--c:#708ab0"></i><i class=saved style="--c:#7991b6"></i>
+    <i style="--c:#56729e"></i><i style="--c:#4f6d9a"></i><i style="--c:#4d6a98"></i><i class=saved style="--c:#496795"></i><i class=saved style="--c:#4f6c99"></i><i class=saved style="--c:#496795"></i><i class=saved style="--c:#446392"></i><i class=saved style="--c:#466594"></i><i class=saved style="--c:#4c6a97"></i><i class=saved style="--c:#416090"></i><i class=saved style="--c:#58749f"></i><i class=saved style="--c:#466593"></i><i class=saved style="--c:#496795"></i><i class=saved style="--c:#526f9b"></i><i class=saved style="--c:#4d6b98"></i><i class=saved style="--c:#53709c"></i><i class=saved style="--c:#466493"></i><i class=saved style="--c:#53709c"></i><i class=saved style="--c:#5a76a1"></i><i class=saved style="--c:#4b6996"></i><i class=saved style="--c:#4d6a98"></i><i class=saved style="--c:#416090"></i><i class=saved style="--c:#4c6a97"></i><i class=saved style="--c:#496795"></i><i class=saved style="--c:#4f6d99"></i><i class=saved style="--c:#436291"></i><i class=saved style="--c:#4a6896"></i>
+    <i style="--c:#7b93b7"></i><i style="--c:#758eb3"></i><i style="--c:#738cb2"></i><i class=saved style="--c:#6f89af"></i><i class=saved style="--c:#758eb3"></i><i class=saved style="--c:#6f89af"></i><i class=saved style="--c:#6b85ac"></i><i class=saved style="--c:#6d87ae"></i><i class=saved style="--c:#728bb1"></i><i class=saved style="--c:#6882aa"></i><i class=saved style="--c:#7d95b9"></i><i class=saved style="--c:#6d87ae"></i><i class=saved style="--c:#6f89af"></i><i class=saved style="--c:#7790b5"></i><i class=saved style="--c:#738cb2"></i><i class=saved style="--c:#7991b6"></i><i class=saved style="--c:#6c86ad"></i><i class=saved style="--c:#7891b5"></i><i class=saved style="--c:#7f97ba"></i><i class=saved style="--c:#718ab0"></i><i class=saved style="--c:#738cb2"></i><i class=saved style="--c:#6882aa"></i><i class=saved style="--c:#728bb1"></i><i class=saved style="--c:#6f89af"></i><i class=saved style="--c:#758eb3"></i><i class=saved style="--c:#6a84ac"></i><i class=saved style="--c:#708ab0"></i>
+    <i style="--c:#94a9c8"></i><i style="--c:#8ba1c2"></i><i style="--c:#879ec0"></i><i class=saved style="--c:#839abc"></i><i class=saved style="--c:#8aa0c2"></i><i class=saved style="--c:#829abc"></i><i class=saved style="--c:#7c94b8"></i><i class=saved style="--c:#7f97ba"></i><i class=saved style="--c:#869dbf"></i><i class=saved style="--c:#7891b5"></i><i class=saved style="--c:#97acca"></i><i class=saved style="--c:#7f97ba"></i><i class=saved style="--c:#8299bc"></i><i class=saved style="--c:#8ea4c4"></i><i class=saved style="--c:#889ec0"></i><i class=saved style="--c:#90a6c6"></i><i class=saved style="--c:#7e96ba"></i><i class=saved style="--c:#8fa5c5"></i><i class=saved style="--c:#9bafcd"></i><i class=saved style="--c:#859cbe"></i><i class=saved style="--c:#879ec0"></i><i class=saved style="--c:#7891b5"></i><i class=saved style="--c:#879dbf"></i><i class=saved style="--c:#8299bc"></i><i class=saved style="--c:#8ba1c2"></i><i class=saved style="--c:#7b94b8"></i><i class=saved style="--c:#849bbd"></i>
+    <i style="--c:#a7bad5"></i><i style="--c:#9cb1ce"></i><i style="--c:#98adcb"></i><i class=saved style="--c:#93a8c7"></i><i class=saved style="--c:#9bb0cd"></i><i class=saved style="--c:#93a8c7"></i><i class=saved style="--c:#8ca2c3"></i><i class=saved style="--c:#8fa5c5"></i><i class=saved style="--c:#97acca"></i><i class=saved style="--c:#889ec0"></i><i class=saved style="--c:#acbed8"></i><i class=saved style="--c:#8fa5c5"></i><i class=saved style="--c:#92a8c7"></i><i class=saved style="--c:#a0b4d0"></i><i class=saved style="--c:#99adcb"></i><i class=saved style="--c:#a3b6d2"></i><i class=saved style="--c:#8ea4c4"></i><i class=saved style="--c:#a1b5d1"></i><i class=saved style="--c:#b1c3dc"></i><i class=saved style="--c:#95aac9"></i><i class=saved style="--c:#98adcb"></i><i class=saved style="--c:#889ec0"></i><i class=saved style="--c:#97accb"></i><i class=saved style="--c:#92a8c7"></i><i class=saved style="--c:#9cb0ce"></i><i class=saved style="--c:#8ba1c2"></i><i class=saved style="--c:#95aac9"></i>
+    <i style="--c:#b4c6de"></i><i style="--c:#a7bad5"></i><i style="--c:#a3b6d2"></i><i class=saved style="--c:#9db1ce"></i><i class=saved style="--c:#a6b9d5"></i><i class=saved style="--c:#9cb0ce"></i><i class=saved style="--c:#95aac9"></i><i class=saved style="--c:#99adcb"></i><i class=saved style="--c:#a1b4d1"></i><i class=saved style="--c:#91a6c6"></i><i class=saved style="--c:#bbcce3"></i><i class=saved style="--c:#99adcb"></i><i class=saved style="--c:#9cb0ce"></i><i class=saved style="--c:#abbed8"></i><i class=saved style="--c:#a3b6d2"></i><i class=saved style="--c:#afc1db"></i><i class=saved style="--c:#98accb"></i><i class=saved style="--c:#adbfd9"></i><i class=saved style="--c:#c6d5ea"></i><i class=saved style="--c:#9fb3d0"></i><i class=saved style="--c:#a2b6d2"></i><i class=saved style="--c:#91a6c6"></i><i class=saved style="--c:#a2b5d1"></i><i class=saved style="--c:#9cb0ce"></i><i class=saved style="--c:#a7bad5"></i><i class=saved style="--c:#94a9c8"></i><i class=saved style="--c:#9eb2cf"></i>
+    <i style="--c:#436291"></i><i style="--c:#3e5d8e"></i><i style="--c:#3c5b8c"></i><i class=saved style="--c:#39598a"></i><i class=saved style="--c:#3d5d8d"></i><i class=saved style="--c:#38598a"></i><i class=saved style="--c:#345587"></i><i class=saved style="--c:#375789"></i><i class=saved style="--c:#3b5b8c"></i><i class=saved style="--c:#325386"></i><i class=saved style="--c:#446392"></i><i class=saved style="--c:#365789"></i><i class=saved style="--c:#38588a"></i><i class=saved style="--c:#3f5f8f"></i><i class=saved style="--c:#3c5c8c"></i><i class=saved style="--c:#416090"></i><i class=saved style="--c:#365688"></i><i class=saved style="--c:#405f8f"></i><i class=saved style="--c:#466593"></i><i class=saved style="--c:#3a5a8b"></i><i class=saved style="--c:#3c5b8c"></i><i class=saved style="--c:#325386"></i><i class=saved style="--c:#3b5b8c"></i><i class=saved style="--c:#38588a"></i><i class=saved style="--c:#3e5d8d"></i><i class=saved style="--c:#345587"></i><i class=saved style="--c:#3a5a8b"></i>
+    <i style="--c:#284a7f"></i><i style="--c:#24467c"></i><i style="--c:#22447b"></i><i class=saved style="--c:#1f4279"></i><i class=saved style="--c:#23467c"></i><i class=saved style="--c:#1f4278"></i><i class=saved style="--c:#1b3e76"></i><i class=saved style="--c:#1d4077"></i><i class=saved style="--c:#21447a"></i><i class=saved style="--c:#183c74"></i><i class=saved style="--c:#2a4c80"></i><i class=saved style="--c:#1d4077"></i><i class=saved style="--c:#1e4278"></i><i class=saved style="--c:#25487d"></i><i class=saved style="--c:#22457b"></i><i class=saved style="--c:#27497e"></i><i class=saved style="--c:#1c4077"></i><i class=saved style="--c:#26487d"></i><i class=saved style="--c:#2c4d81"></i><i class=saved style="--c:#204379"></i><i class=saved style="--c:#22447a"></i><i class=saved style="--c:#183c74"></i><i class=saved style="--c:#21447a"></i><i class=saved style="--c:#1e4278"></i><i class=saved style="--c:#23467c"></i><i class=saved style="--c:#1a3e75"></i><i class=saved style="--c:#204379"></i>
+    <i style="--c:#97accb"></i><i style="--c:#91a6c6"></i><i style="--c:#8ea4c4"></i><i class=saved style="--c:#8aa1c2"></i><i class=saved style="--c:#90a6c6"></i><i class=saved style="--c:#8aa0c1"></i><i class=saved style="--c:#859cbe"></i><i class=saved style="--c:#889ec0"></i><i class=saved style="--c:#8da3c3"></i><i class=saved style="--c:#8299bc"></i><i class=saved style="--c:#9aafcc"></i><i class=saved style="--c:#889ec0"></i><i class=saved style="--c:#8aa0c1"></i><i class=saved style="--c:#93a8c8"></i><i class=saved style="--c:#8ea4c4"></i><i class=saved style="--c:#95aac9"></i><i class=saved style="--c:#879ebf"></i><i class=saved style="--c:#94a9c8"></i><i class=saved style="--c:#9db1ce"></i><i class=saved style="--c:#8ca2c3"></i><i class=saved style="--c:#8ea4c4"></i><i class=saved style="--c:#8299bc"></i><i class=saved style="--c:#8da3c4"></i><i class=saved style="--c:#8aa0c1"></i><i class=saved style="--c:#90a6c6"></i><i class=saved style="--c:#859cbe"></i><i class=saved style="--c:#8ba2c2"></i>
+    <i style="--c:#9aaecc"></i><i style="--c:#91a6c6"></i><i style="--c:#8da3c3"></i><i class=saved style="--c:#889fc0"></i><i class=saved style="--c:#90a5c5"></i><i class=saved style="--c:#889ec0"></i><i class=saved style="--c:#8199bb"></i><i class=saved style="--c:#859cbe"></i><i class=saved style="--c:#8ba2c2"></i><i class=saved style="--c:#7d95b9"></i><i class=saved style="--c:#9eb2cf"></i><i class=saved style="--c:#849bbe"></i><i class=saved style="--c:#879ec0"></i><i class=saved style="--c:#94a9c8"></i><i class=saved style="--c:#8da3c4"></i><i class=saved style="--c:#96abca"></i><i class=saved style="--c:#849bbd"></i><i class=saved style="--c:#95aac9"></i><i class=saved style="--c:#a2b5d2"></i><i class=saved style="--c:#8aa0c1"></i><i class=saved style="--c:#8da3c3"></i><i class=saved style="--c:#7d95b9"></i><i class=saved style="--c:#8ca2c3"></i><i class=saved style="--c:#879ec0"></i><i class=saved style="--c:#90a6c6"></i><i class=saved style="--c:#8198bb"></i><i class=saved style="--c:#8aa0c1"></i>
+    <i style="--c:#6f89af"></i><i style="--c:#6a84ac"></i><i style="--c:#6882aa"></i><i class=saved style="--c:#647fa8"></i><i class=saved style="--c:#6984ab"></i><i class=saved style="--c:#647fa8"></i><i class=saved style="--c:#607ba5"></i><i class=saved style="--c:#627da6"></i><i class=saved style="--c:#6781a9"></i><i class=saved style="--c:#5d79a3"></i><i class=saved style="--c:#718bb1"></i><i class=saved style="--c:#627da6"></i><i class=saved style="--c:#647fa8"></i><i class=saved style="--c:#6c86ad"></i><i class=saved style="--c:#6882aa"></i><i class=saved style="--c:#6d87ae"></i><i class=saved style="--c:#617da6"></i><i class=saved style="--c:#6d86ad"></i><i class=saved style="--c:#748db2"></i><i class=saved style="--c:#6680a9"></i><i class=saved style="--c:#6782aa"></i><i class=saved style="--c:#5d79a3"></i><i class=saved style="--c:#6782aa"></i><i class=saved style="--c:#647fa8"></i><i class=saved style="--c:#6a84ab"></i><i class=saved style="--c:#5f7ba4"></i><i class=saved style="--c:#6580a9"></i>
+    <i style="--c:#b5c6df"></i><i style="--c:#acbfd9"></i><i style="--c:#a9bcd7"></i><i class=saved style="--c:#a5b8d4"></i><i class=saved style="--c:#acbed8"></i><i class=saved style="--c:#a5b8d3"></i><i class=saved style="--c:#9fb3d0"></i><i class=saved style="--c:#a2b5d2"></i><i class=saved style="--c:#a8bbd6"></i><i class=saved style="--c:#9cb0ce"></i><i class=saved style="--c:#b9cae1"></i><i class=saved style="--c:#a2b5d2"></i><i class=saved style="--c:#a4b7d3"></i><i class=saved style="--c:#afc1db"></i><i class=saved style="--c:#a9bcd7"></i><i class=saved style="--c:#b2c3dc"></i><i class=saved style="--c:#a1b5d1"></i><i class=saved style="--c:#b0c2dc"></i><i class=saved style="--c:#becee5"></i><i class=saved style="--c:#a7bad5"></i><i class=saved style="--c:#a9bcd7"></i><i class=saved style="--c:#9cb0ce"></i><i class=saved style="--c:#a8bbd6"></i><i class=saved style="--c:#a4b8d3"></i><i class=saved style="--c:#acbed9"></i><i class=saved style="--c:#9fb3cf"></i><i class=saved style="--c:#a6b9d5"></i>
+    <i style="--c:#839bbd"></i><i style="--c:#7e95b9"></i><i style="--c:#7b93b7"></i><i class=saved style="--c:#7890b5"></i><i class=saved style="--c:#7d95b9"></i><i class=saved style="--c:#7790b5"></i><i class=saved style="--c:#738cb2"></i><i class=saved style="--c:#758eb3"></i><i class=saved style="--c:#7a92b7"></i><i class=saved style="--c:#7089b0"></i><i class=saved style="--c:#869dbf"></i><i class=saved style="--c:#758eb3"></i><i class=saved style="--c:#7790b5"></i><i class=saved style="--c:#7f97ba"></i><i class=saved style="--c:#7b93b7"></i><i class=saved style="--c:#8199bb"></i><i class=saved style="--c:#748db3"></i><i class=saved style="--c:#8098bb"></i><i class=saved style="--c:#889fc0"></i><i class=saved style="--c:#7991b6"></i><i class=saved style="--c:#7b93b7"></i><i class=saved style="--c:#7089b0"></i><i class=saved style="--c:#7a93b7"></i><i class=saved style="--c:#7790b5"></i><i class=saved style="--c:#7d95b9"></i><i class=saved style="--c:#728bb1"></i><i class=saved style="--c:#7991b6"></i>
+    <i style="--c:#7a92b7"></i><i style="--c:#738cb2"></i><i style="--c:#7089b0"></i><i class=saved style="--c:#6c86ad"></i><i class=saved style="--c:#728bb1"></i><i class=saved style="--c:#6b85ad"></i><i class=saved style="--c:#6680a9"></i><i class=saved style="--c:#6983ab"></i><i class=saved style="--c:#6f88af"></i><i class=saved style="--c:#627da6"></i><i class=saved style="--c:#7d95b9"></i><i class=saved style="--c:#6883ab"></i><i class=saved style="--c:#6b85ac"></i><i class=saved style="--c:#758eb3"></i><i class=saved style="--c:#708ab0"></i><i class=saved style="--c:#7790b5"></i><i class=saved style="--c:#6882aa"></i><i class=saved style="--c:#768fb4"></i><i class=saved style="--c:#8097bb"></i><i class=saved style="--c:#6d87ae"></i><i class=saved style="--c:#7089b0"></i><i class=saved style="--c:#627da6"></i><i class=saved style="--c:#6f89af"></i><i class=saved style="--c:#6b85ac"></i><i class=saved style="--c:#728cb1"></i><i class=saved style="--c:#6580a8"></i><i class=saved style="--c:#6d87ae"></i>
+    <i style="--c:#5a77a1"></i><i style="--c:#54719d"></i><i style="--c:#526f9b"></i><i class=saved style="--c:#4e6b99"></i><i class=saved style="--c:#54709d"></i><i class=saved style="--c:#4e6b98"></i><i class=saved style="--c:#486795"></i><i class=saved style="--c:#4b6997"></i><i class=saved style="--c:#506e9a"></i><i class=saved style="--c:#456493"></i><i class=saved style="--c:#5d79a3"></i><i class=saved style="--c:#4b6997"></i><i class=saved style="--c:#4d6b98"></i><i class=saved style="--c:#56739e"></i><i class=saved style="--c:#526f9b"></i><i class=saved style="--c:#5875a0"></i><i class=saved style="--c:#4a6896"></i><i class=saved style="--c:#57749f"></i><i class=saved style="--c:#5f7ba4"></i><i class=saved style="--c:#4f6d9a"></i><i class=saved style="--c:#516f9b"></i><i class=saved style="--c:#456493"></i><i class=saved style="--c:#516e9b"></i><i class=saved style="--c:#4d6b98"></i><i class=saved style="--c:#54719d"></i><i class=saved style="--c:#486695"></i><i class=saved style="--c:#4f6c99"></i>
+    <b class="mark" style="--n:3"><span>3 runs</span></b>
+    <b class="mark" style="--n:9"><span>9</span></b>
+    <b class="mark cap" style="--n:27"><span>27</span></b>
+    <b class="winner" style="--row:0"></b>
+  </div>
+</div>
+<p class="legend"><span>Lower loss <i style="--c:#d0def1"></i><i style="--c:#748db2"></i><i style="--c:#4e6b99"></i><i style="--c:#315285"></i><i style="--c:#183c74"></i> higher loss</span><span class="when-race"><i class="saved"></i> not run</span></p>
+<!-- /render:race -->
             <figcaption>
-              Identical selections produce identical independent audit outcomes
-              in this study. The vertical bars describe nominal intervals for
-              mean audited quality, not bounds on paired differences.
+              Saved synthetic search over 16 candidates, each one choice of settings, with one seed.
+              Each square is one simulation. Candidate 0 won both searches and has the lowest true loss of the 16.
+              One example shows how racing works, not how much it saves in general.
+              <a href="/evidence/smoke/race.json">Racing records</a>,
+              <a href="/evidence/smoke/full_budget.json">full search records</a>
             </figcaption>
           </figure>
-          <div class="boundary-note">
-            <strong
-              >Observed agreement, with no general quality guarantee.</strong
-            >
-            All paired audit differences were zero. The corrected analysis
-            reports this degenerate case without an inferential bound; it does
-            not establish non-inferiority. This is a synthetic market on one
-            machine, with no live trading claim.
-          </div>
-          <div class="artifact-links">
-            <span>Inspect this study</span
-            ><a href="/evidence/cpu-2026-09-24/report.txt">Full report ↗</a
-            ><a href="/evidence/cpu-2026-09-24/summary.json">Summary JSON ↗</a
-            ><a href="/evidence/cpu-2026-09-24/manifest.json"
-              >Execution manifest ↗</a
-            >
-          </div>
-        </article>
-        <article aria-labelledby="cuda-title" class="case-study">
-          <div class="case-heading">
-            <span class="study-label">03 / CUDA workflow</span
-            ><span class="study-meta"
-              >42 fresh campaign processes · A100 PCIe 40 GB · November
-              2026</span
-            >
-          </div>
-          <h3 id="cuda-title">
-            CUDA execution of the full optimization workflow
-          </h3>
-          <p>
-            The integrated CUDA backend runs simulation, policy training, and
-            evaluation inside the regular optimizer. A preserved eager CUDA
-            trainer supplies the before comparison. All backends use matched
-            random inputs, float64 arithmetic, and the same financial objective.
-          </p>
-          <dl class="metrics">
-            <div>
-              <dt>4.64×</dt>
-              <dd>larger workflow vs one CPU worker</dd>
-            </div>
-            <div>
-              <dt>2.57×</dt>
-              <dd>larger workflow vs four CPU workers</dd>
-            </div>
-            <div>
-              <dt>96.7%</dt>
-              <dd>fewer kernels in the small diagnostic</dd>
-            </div>
-          </dl>
-          <div
-            class="table-wrap"
-            role="region"
-            aria-label="CUDA complete workflow results"
-            tabindex="0"
-          >
-            <table>
-              <caption>
-                Full-budget search + independent audits · median workflow
-                seconds
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Workload</th>
-                  <th scope="col">NumPy / 1 worker</th>
-                  <th scope="col">NumPy / 4 workers</th>
-                  <th scope="col">Eager CUDA / 1 worker</th>
-                  <th scope="col">Optimized CUDA / 1 worker</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Small</th>
-                  <td>1.032</td>
-                  <td>0.742</td>
-                  <td>4.625</td>
-                  <td>0.923</td>
-                </tr>
-                <tr class="highlight-row">
-                  <th scope="row">Larger</th>
-                  <td>16.720</td>
-                  <td>8.865</td>
-                  <td>5.264</td>
-                  <td>3.604</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="measurement-note">
-            Three optimizer seeds per comparison; four candidates, four
-            replications per candidate, and three independent winner audits.
-            Both workloads use 64 training epochs and 12 trading intervals.
-            Small: 128 training / 2,048 evaluation paths. Larger: 4,096 / 32,768
-            paths. Headline speedups are median within-seed ratios.
-          </p>
-          <div class="result-details">
-            <div>
-              <h4>Workflow timing</h4>
+        </div>
+      </section>
+
+      <section aria-labelledby="how-title" id="how">
+        <div class="wrap">
+          <h2 id="how-title">A close call gets more runs</h2>
+          <ol class="steps">
+            <li>
+              <h3>Same scenarios</h3>
               <p>
-                Workflow timing includes backend setup, numerical imports, host
-                random inputs, transfers, simulation, training, evaluation,
-                scheduling, SQLite journals, winner selection, audits, and
-                result writes. Each campaign starts in a fresh process with the
-                ordinary shared compiler cache already populated by validation.
+                Run 7 gets the same scenario seed for every candidate. A lucky draw reaches all of
+                them, so much of its effect can cancel when their losses are compared.
               </p>
-            </div>
-            <div>
-              <h4>Small-workload CPU comparison</h4>
+            </li>
+            <li>
+              <h3>Check at 3 and 9 runs</h3>
               <p>
-                Four CPU workers are faster on the small workload. Including
-                interpreter startup and exit gives 1.165 s for small optimized
-                CUDA versus 1.124 s for one CPU worker: roughly parity. NumPy
-                remains the default backend.
+                Compare each candidate with the best other one on matching runs. Drop it if its
+                average loss is worse by more than twice the standard error of the difference,
+                which measures how uncertain that average is. Survivors finish all 27 runs.
               </p>
-            </div>
+            </li>
+            <li>
+              <h3>Fresh audit</h3>
+              <p>
+                Lock the finisher with the lowest average loss, then score it on scenarios the
+                search never saw.
+              </p>
+            </li>
+          </ol>
+          <p class="note">
+            The stopping rule is a heuristic with no guarantee. In a test with nearly tied
+            candidates, racing dropped a true best candidate in 11 of 20 searches.
+            <a href="/studies/cpu/#pruning-limits">When early stopping goes wrong</a>
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="gpu-title" class="gpu" id="gpu">
+        <div class="wrap">
+          <div>
+            <h2 id="gpu-title">The GPU wins only when the work is large</h2>
+            <p>
+              With 128 training paths per batch, four CPU workers finish first. At 4,096 paths,
+              optimized CUDA is 2.57× faster than those four workers.
+            </p>
+            <p class="note">
+              Median time for one full search and audit of a simulated trading hedge, including
+              setup and data transfer. One host with an NVIDIA A100 PCIe 40 GB, three seeds, a
+              fresh process per search. The speedup is the median of the three per-seed ratios, so
+              it need not equal the ratio of the medians shown.
+              <a href="/studies/cuda/">Study and raw records</a>
+            </p>
+            <p class="note">
+              CPU code can improve too. On a different machine, an Apple M5, one worker took
+              8.913 s on the larger workload with NumPy, 5.791 s with reused arrays and 2.873 s
+              with C++. <a href="/studies/cpu/#training">CPU training study</a>
+            </p>
           </div>
-          <figure class="study-figure">
-            <a href="/evidence/cuda-launch-2026-11-04/launch-performance.png"
-              ><img
-                loading="lazy"
-                alt="Nsight kernel counts and complete search-plus-audit timings. Fusion reduces small diagnostic kernel executions from 10,985 to 361; larger optimized CUDA workflows outperform CPU controls."
-                src="/evidence/cuda-launch-2026-11-04/launch-performance.png"
-                width="1760"
-                height="768"
-            /></a>
-            <figcaption>
-              The small workflow improves 4.96× over eager CUDA; the larger
-              workflow improves 1.46×. Kernel counts come from separate warmed
-              Nsight diagnostics and do not measure workflow speedup.
-            </figcaption>
+          <figure>
+            <!-- render:slope -->
+<svg class="slope-wide" viewBox="0 0 680 400" role="img" aria-label="Median seconds at 128 and 4,096 training paths. Optimized CUDA, 0.923 then 3.604; 4 CPU workers, 0.742 then 8.865; 1 CPU worker, 1.032 then 16.720; Original CUDA, 4.625 then 5.264. The lines for 4 CPU workers and optimized CUDA cross.">
+<line x1="92" x2="92" y1="36" y2="356" stroke="#c8d2de"/>
+<text x="92" y="22" text-anchor="middle" font-size="14.5" fill="#56657a">128 training paths</text>
+<line x1="448" x2="448" y1="36" y2="356" stroke="#c8d2de"/>
+<text x="448" y="22" text-anchor="middle" font-size="14.5" fill="#56657a">4,096 training paths</text>
+<line x1="92" y1="173.8" x2="448" y2="162.5" stroke="#a3afbe" stroke-width="1.8"/>
+<circle cx="92" cy="173.8" r="3.2" fill="#a3afbe"/>
+<circle cx="448" cy="162.5" r="3.2" fill="#a3afbe"/>
+<text x="82" y="179.0" text-anchor="end" font-size="15" font-weight="400" fill="#56657a">4.625 s</text>
+<text x="462" y="167.7" font-size="15" font-weight="400" fill="#56657a">5.264 s<tspan dx="8">Original CUDA</tspan></text>
+<line x1="92" y1="304.7" x2="448" y2="61.6" stroke="#a3afbe" stroke-width="1.8"/>
+<circle cx="92" cy="304.7" r="3.2" fill="#a3afbe"/>
+<circle cx="448" cy="61.6" r="3.2" fill="#a3afbe"/>
+<text x="82" y="305.8" text-anchor="end" font-size="15" font-weight="400" fill="#56657a">1.032 s</text>
+<text x="462" y="66.9" font-size="15" font-weight="400" fill="#56657a">16.720 s<tspan dx="8">1 CPU worker</tspan></text>
+<line x1="92" y1="333.4" x2="448" y2="117.0" stroke="#c9780a" stroke-width="3.2"/>
+<circle cx="92" cy="333.4" r="4.6" fill="#c9780a"/>
+<circle cx="448" cy="117.0" r="4.6" fill="#c9780a"/>
+<text x="82" y="339.8" text-anchor="end" font-size="15" font-weight="600" fill="#965804">0.742 s</text>
+<text x="462" y="122.3" font-size="15" font-weight="600" fill="#965804">8.865 s<tspan dx="8">4 CPU workers</tspan></text>
+<line x1="92" y1="314.4" x2="448" y2="195.5" stroke="#204d91" stroke-width="3.2"/>
+<circle cx="92" cy="314.4" r="4.6" fill="#204d91"/>
+<circle cx="448" cy="195.5" r="4.6" fill="#204d91"/>
+<text x="82" y="322.8" text-anchor="end" font-size="15" font-weight="600" fill="#204d91">0.923 s</text>
+<text x="462" y="200.8" font-size="15" font-weight="600" fill="#204d91">3.604 s<tspan dx="8">Optimized CUDA</tspan></text>
+<text x="92" y="388" font-size="14" fill="#56657a">Log scale. Lower is faster.</text>
+</svg>
+<svg class="slope-narrow" viewBox="0 0 284 400" role="img" aria-label="Median seconds at 128 and 4,096 training paths. Optimized CUDA, 0.923 then 3.604; 4 CPU workers, 0.742 then 8.865; 1 CPU worker, 1.032 then 16.720; Original CUDA, 4.625 then 5.264. The lines for 4 CPU workers and optimized CUDA cross.">
+<line x1="58" x2="58" y1="36" y2="356" stroke="#c8d2de"/>
+<text x="58" y="22" text-anchor="middle" font-size="13.0" fill="#56657a">128 paths</text>
+<line x1="165" x2="165" y1="36" y2="356" stroke="#c8d2de"/>
+<text x="165" y="22" text-anchor="middle" font-size="13.0" fill="#56657a">4,096 paths</text>
+<line x1="58" y1="173.8" x2="165" y2="162.5" stroke="#a3afbe" stroke-width="1.8"/>
+<circle cx="58" cy="173.8" r="3.2" fill="#a3afbe"/>
+<circle cx="165" cy="162.5" r="3.2" fill="#a3afbe"/>
+<text x="48" y="178.5" text-anchor="end" font-size="13.5" font-weight="400" fill="#56657a">4.625 s</text>
+<text x="175" y="159.5" font-size="13.5" font-weight="400" fill="#56657a">5.264 s<tspan x="175" dy="14.5">Original CUDA</tspan></text>
+<line x1="58" y1="304.7" x2="165" y2="61.6" stroke="#a3afbe" stroke-width="1.8"/>
+<circle cx="58" cy="304.7" r="3.2" fill="#a3afbe"/>
+<circle cx="165" cy="61.6" r="3.2" fill="#a3afbe"/>
+<text x="48" y="306.5" text-anchor="end" font-size="13.5" font-weight="400" fill="#56657a">1.032 s</text>
+<text x="175" y="58.6" font-size="13.5" font-weight="400" fill="#56657a">16.720 s<tspan x="175" dy="14.5">1 CPU worker</tspan></text>
+<line x1="58" y1="333.4" x2="165" y2="117.0" stroke="#c9780a" stroke-width="3.2"/>
+<circle cx="58" cy="333.4" r="4.6" fill="#c9780a"/>
+<circle cx="165" cy="117.0" r="4.6" fill="#c9780a"/>
+<text x="48" y="338.1" text-anchor="end" font-size="13.5" font-weight="600" fill="#965804">0.742 s</text>
+<text x="175" y="114.0" font-size="13.5" font-weight="600" fill="#965804">8.865 s<tspan x="175" dy="14.5">4 CPU workers</tspan></text>
+<line x1="58" y1="314.4" x2="165" y2="195.5" stroke="#204d91" stroke-width="3.2"/>
+<circle cx="58" cy="314.4" r="4.6" fill="#204d91"/>
+<circle cx="165" cy="195.5" r="4.6" fill="#204d91"/>
+<text x="48" y="322.0" text-anchor="end" font-size="13.5" font-weight="600" fill="#204d91">0.923 s</text>
+<text x="175" y="192.5" font-size="13.5" font-weight="600" fill="#204d91">3.604 s<tspan x="175" dy="14.5">Optimized CUDA</tspan></text>
+<text x="0" y="388" font-size="13" fill="#56657a">Log scale. Lower is faster.</text>
+</svg>
+<!-- /render:slope -->
           </figure>
-          <details>
-            <summary>Kernel changes, correctness, and timing limits</summary>
-            <div class="details-body">
-              <p>
-                Nsight recorded 10,985 → 361 kernel executions for the small
-                diagnostic and 11,126 → 5,174 for the larger one. Small
-                supported batches fuse forward evaluation, accounting/error,
-                gradients/loss, and Adam into four training launches per epoch.
-                Larger batches keep CuPy/cuBLAS gradients and use the fused
-                optimizer.
-              </p>
-              <p>
-                The larger diagnostic's summed GPU kernel duration increased
-                6.8%, even as host time fell. The unprofiled workflow comparison
-                establishes the reported speedup; fewer launches do not imply
-                faster arithmetic in every kernel.
-              </p>
-              <p>
-                Across 594 accepted search evaluations and 126 audits, no
-                objective failed. All seven matched financial metrics passed
-                <code>rtol=1e-6, atol=1e-8</code>; reported winner/allocation
-                pairs agreed. Three seeds on one A100 provide descriptive
-                engineering evidence, without a tail-latency or broad financial
-                quality guarantee.
-              </p>
-              <p>
-                Including interpreter startup and exit, larger median process
-                times are 16.809 s (CPU / 1), 8.970 s (CPU / 4), and 3.874 s
-                (optimized CUDA). Paired process speedups are 4.34× and 2.41×,
-                respectively. These differ from the workflow headline numbers.
-              </p>
-            </div>
-          </details>
-          <div class="artifact-links">
-            <span>Inspect this study</span
-            ><a href="/evidence/cuda-launch-2026-11-04/report.txt"
-              >Full report ↗</a
-            ><a href="/evidence/cuda-launch-2026-11-04/summary.json"
-              >Summary JSON ↗</a
-            ><a href="/evidence/cuda-launch-2026-11-04/profiles-summary.json"
-              >Profile counters ↗</a
-            ><a href="/evidence/cuda-launch-2026-11-04/validation.json"
-              >Validation ↗</a
-            >
-          </div>
-        </article>
-        <p class="small-note">
-          These measurements characterize their recorded source revisions: CPU
-          execution <code>bef29bf</code> (corrected reporting
-          <code>89e75c6</code>), CUDA execution <code>0d2e12b</code>. They
-          predate managed worker reuse.
-          <a href="/evidence/manifest.json"
-            >Evidence index and file checksums ↗</a
-          >
-        </p>
-      </section>
-      <section aria-labelledby="architecture-title" id="architecture">
-        <p class="eyebrow">Python runtime and numerical backends</p>
-        <h2 id="architecture-title">
-          Execution architecture and GPU data flow
-        </h2>
-        <p class="section-intro">
-          The dependency-free Python core controls allocation, execution, and
-          recorded state. Numerical work lives behind the objective interface;
-          optional native and GPU components extend the financial workload.
-        </p>
-        <ol class="workflow">
-          <li>
-            <span class="step-number">01</span>
-            <h3>Candidate sampling and replication allocation</h3>
-            <p>
-              Sampling produces a finite candidate pool. FullBudget, stopping
-              ASHA, or ReplicationRace decides which seeded replication runs
-              next.
-            </p>
-            <code>sample_configs() → Study</code>
-          </li>
-          <li>
-            <span class="step-number">02</span>
-            <h3>Journaling and worker dispatch</h3>
-            <p>
-              The coordinator commits accepted results to SQLite. Owned spawned
-              workers execute attempts; an optional WorkerPool reuses healthy
-              processes across calls.
-            </p>
-            <code>coordinator → workers → objective</code>
-          </li>
-          <li>
-            <span class="step-number">03</span>
-            <h3>Simulation and policy training</h3>
-            <p>
-              The objective runs the NumPy reference or resident CuPy/CUDA
-              backend. The C++20 companion separately supports batch accounting
-              and streaming ledger operations.
-            </p>
-            <code>seeded inputs → scalar observations</code>
-          </li>
-          <li>
-            <span class="step-number">04</span>
-            <h3>Winner selection and independent audit</h3>
-            <p>
-              The winner is fixed before evaluation with disjoint audit seeds.
-              Exported results include observations, decisions, timing,
-              failures, and independently evaluated quality.
-            </p>
-            <code>audit() → inspectable results</code>
-          </li>
-        </ol>
-        <div class="device-flow" role="group" aria-label="CUDA data flow">
-          <div>
-            <span class="flow-label">Host</span>
-            <h3>Matched seeded inputs</h3>
-            <p>NumPy shocks and initialization, uploaded once per objective.</p>
-          </div>
-          <span aria-hidden="true" class="flow-arrow">→</span>
-          <div class="device-resident">
-            <span class="flow-label">GPU resident</span>
-            <h3>Simulation → training → evaluation</h3>
-            <p>
-              Prices, positions, gradients, Adam state, and reusable per-call
-              scratch buffers stay on device.
-            </p>
-          </div>
-          <span aria-hidden="true" class="flow-arrow">→</span>
-          <div>
-            <span class="flow-label">Host</span>
-            <h3>Scalar metrics</h3>
-            <p>
-              Completed losses and financial diagnostics return to the study.
-            </p>
-          </div>
         </div>
-        <div class="technical-notes">
-          <h3>Statistical limitations</h3>
-          <p>
-            ReplicationRace uses paired outcomes and a standard-error margin to
-            prune candidates. Repeated inspection and adaptive peer selection
-            make it a heuristic, without a formal confidence-sequence guarantee.
-            Audit statistics are descriptive. Separate noise diagnostics include
-            cases where racing prunes a true optimum.
-          </p>
-        </div>
-        <details>
-          <summary>Runtime ownership and current limits</summary>
-          <div class="details-body">
+      </section>
+
+      <section aria-labelledby="quickstart" id="run">
+        <div class="wrap code">
+          <pre aria-label="Example search in Python" role="region" tabindex="0"><code id="example"><b>import</b> random
+
+<b>from</b> aster_hpo <b>import</b> Float, ReplicationRace, Study, audit, sample_configs
+
+
+<b>def</b> loss(config, replication):
+    target = random.Random(replication.scenario_seed).gauss(0.25, 0.1)
+    <b>return</b> (config[<i>"x"</i>] - target) ** 2
+
+
+<b>if</b> __name__ == <i>"__main__"</i>:
+    configs = sample_configs({<i>"x"</i>: Float(-2, 2)}, count=16, seed=17)
+    race = ReplicationRace(checkpoints=(3, 9, 27))
+    study = Study(configs, scheduler=race, workers=2, seed=17)
+    result = study.optimize(loss)
+    winner = result.best_trial.config
+    checked = audit(loss, winner, replications=100, seed=17)
+    print(winner, checked.mean, checked.standard_error)</code></pre>
+          <div>
+            <h2 id="quickstart">Bring your own simulation</h2>
             <p>
-              The coordinator owns journal writes and rejects stale or duplicate
-              responses. Retries keep the same simulation seeds; committed
-              observations survive resume. Cancellation and timeouts reap owned
-              workers with bounded cleanup. A worker pool fixes capacity and
-              thread limits, and leases workers to one invocation at a time.
-            </p>
-            <p>
-              Unbounded one-worker calls already run in the caller and retain
-              CUDA caches within that interpreter. WorkerPool adds managed
-              process isolation and reuse. Models, random paths, and optimizer
-              state are recreated for every hedging evaluation.
-            </p>
-            <p>
-              The current system targets one host and one GPU for CUDA objective
-              execution. Distributed scheduling, multi-GPU execution, and
-              cross-framework end-to-end performance comparisons remain future
-              work.
+              Write a function that takes a configuration and returns a loss. Use the scenario seed
+              for the randomness every candidate should share. The core library has no runtime
+              dependencies. C++20 and CUDA are optional.
             </p>
           </div>
-        </details>
-      </section>
-      <section aria-labelledby="quickstart-title" id="quickstart">
-        <p class="eyebrow">Installation and examples</p>
-        <h2 id="quickstart-title">Running the neural-hedging example</h2>
-        <p class="section-intro">
-          From a source checkout containing the 0.3 runtime, use Python 3.11+
-          and install the optional numerical and reporting tools below. The core
-          has no runtime dependencies. Use a fresh output directory for each
-          run.
-        </p>
-        <div class="install-block">
-          <div class="code-heading">
-            <span>Source checkout · macOS / Linux</span
-            ><button
-              aria-label="Copy installation commands"
+          <div class="command">
+            <pre aria-label="Install commands" role="region" tabindex="0"><code id="install-command">git clone https://github.com/kenchengkc/aster-hpo
+cd aster-hpo
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+python examples/noisy_quadratic.py</code></pre>
+            <button
+              aria-label="Copy the install commands"
+              data-copy="install-command"
               hidden
-              id="copy-command"
               type="button"
             >
               Copy
             </button>
           </div>
-          <pre><code id="install-command">python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[benchmark]'
-python -m examples.hedging --workers 2 --configs 4 \
-  --output results/hedging-first</code></pre>
+          <div>
+            <h3>Install from source</h3>
+            <p>
+              Aster needs Python 3.11 or newer and is not on PyPI. The last command reruns the
+              72-run search shown above.
+            </p>
+            <ul class="more">
+              <li><a href="/studies/cpu/#run">Train a neural hedge or add C++</a></li>
+              <li><a href="/studies/cuda/#run">Run it on an NVIDIA GPU</a></li>
+              <li><a href="/studies/" id="evidence">Studies and saved records</a></li>
+              <li><a href="/architecture/" id="architecture">Architecture</a></li>
+              <li>
+                <a href="/architecture/#features" id="features">What is built</a> and
+                <a href="/architecture/#status" id="roadmap">what is planned</a>
+              </li>
+            </ul>
+          </div>
+          <p class="sr-only" id="copy-status" role="status"></p>
         </div>
-        <p
-          aria-live="polite"
-          class="copy-status"
-          id="copy-status"
-          role="status"
-        ></p>
-        <p class="small-note">
-          This is a pilot, not a reproduction of either frozen comparative
-          study. The linked reports provide their exact protocols, versions,
-          source revisions, and reproduction commands. This website serves saved
-          evidence; visiting it does not start a computation.
-        </p>
-        <details class="setup-details">
-          <summary>Run the CUDA backend on an NVIDIA development host</summary>
-          <div class="details-body">
-            <p>
-              With a working CUDA 13 environment, install the matching optional
-              backend and use one objective worker per GPU:
-            </p>
-            <pre><code>python -m pip install -e '.[benchmark,cuda13]'
-python -m examples.hedging --backend cuda --workers 1 \
-  --configs 4 --batch-paths 4096 --evaluation-paths 32768 \
-  --output results/hedging-cuda-first</code></pre>
-            <p>
-              The A100 study used CUDA 13.2 and CuPy 14.2.0. CUDA selection is
-              explicit; an unavailable device raises an error.
-              <a href="/evidence/cuda-launch-2026-11-04/report.txt"
-                >Inspect the measured setup ↗</a
-              >
-            </p>
-          </div>
-        </details>
-        <details class="setup-details">
-          <summary>Build the optional C++20 companion</summary>
-          <div class="details-body">
-            <p>
-              With a C++20 compiler and CMake installed, build the separate
-              Python companion from the source checkout:
-            </p>
-            <pre><code>python -m pip install ./native</code></pre>
-            <p>
-              The NumPy reference used in the tables above is the CPU baseline.
-              Those tables do not claim that every CPU objective uses the C++
-              companion.
-            </p>
-          </div>
-        </details>
       </section>
-      <section aria-labelledby="roadmap-title" id="roadmap">
-        <p class="eyebrow">Development and validation</p>
-        <h2 id="roadmap-title">Completed work and planned studies</h2>
-        <div class="pending-study" aria-labelledby="pending-title">
-          <span class="status-label">Performance study pending</span>
-          <h3 id="pending-title">Persistent GPU workers</h3>
-          <p>
-            The WorkerPool API is implemented and correctness checks have
-            exercised worker reuse, changed inputs, cancellation, and recovery.
-            The comparative performance study has <strong>not run</strong>; no
-            repeated-run CPU/CUDA speedup is claimed.
-          </p>
-          <p>
-            The prepared protocol compares direct calls, fresh pools, and reused
-            pools for CPU and CUDA, including four-worker CPU controls. It
-            separates first-run latency, later runs, and whole-sequence cost
-            including shutdown. Models and optimizer state start fresh for every
-            evaluation.
-          </p>
-          <div class="artifact-links">
-            <a href="/evidence/worker-pools.txt">Worker-pool API ↗</a
-            ><a href="/evidence/persistent-benchmark.txt"
-              >Pending benchmark protocol ↗</a
-            >
-          </div>
-        </div>
-        <div class="agenda-row">
-          <span class="agenda-state current">Measured</span>
-          <div>
-            <h3>CPU allocation and CUDA launch fusion</h3>
-            <p>
-              Archived protocols, machine-readable summaries, profile counters,
-              correctness checks, and explicit timing boundaries support the two
-              studies above.
-            </p>
-          </div>
-        </div>
-        <div class="agenda-row">
-          <span class="agenda-state current">Implemented</span>
-          <div>
-            <h3>Runtime recovery and native accounting</h3>
-            <p>
-              SQLite resume, seed-preserving retries, timeouts, cancellation,
-              optional C++20 batch and streaming APIs, and resident CUDA neural
-              hedging.
-            </p>
-          </div>
-        </div>
-        <div class="agenda-row">
-          <span class="agenda-state">Next research</span>
-          <div>
-            <h3>Further performance and financial validation</h3>
-            <p>
-              Repeated-worker measurements, harder market models, larger GPU
-              batches, and matched comparisons with complete external HPO
-              frameworks. Broader quality and latency conclusions require new
-              evidence.
-            </p>
-          </div>
-        </div>
-        <p class="contribution-note">
-          Contributions to scheduling, numerical kernels, and reproducible
-          simulation research are welcome.
-          <a href="https://github.com/kenchengkc/aster-hpo"
-            >Source code and contributions ↗</a
-          >
-        </p>
-      </section>
-      <footer>
-        <p>
-          Aster is an open-source research project by
-          <a href="https://github.com/kenchengkc">Ken Cheng</a>.
-        </p>
-        <div>
-          <a href="https://github.com/kenchengkc/aster-hpo/blob/main/LICENSE"
-            >MIT license</a
-          ><a href="/evidence/manifest.json">Evidence index</a
-          ><a href="https://github.com/kenchengkc/aster-hpo">Source code ↗</a>
-        </div>
-      </footer>
     </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          By <a href="https://github.com/kenchengkc">Ken Cheng</a>.
+          <a href="https://github.com/kenchengkc/aster-hpo/blob/main/LICENSE">MIT license</a>.
+        </p>
+        <nav aria-label="Studies">
+          <a href="/studies/model-selection/">Model selection study</a>
+          <a href="/studies/cpu/">CPU study</a>
+          <a href="/studies/cuda/">CUDA study</a>
+          <a href="/architecture/">Architecture</a>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>

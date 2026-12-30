@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="#ffffff" name="theme-color" />
+    <title>Model selection study | Aster</title>
+    <meta
+      name="description"
+      content="With 96 runs per search, comparing three finalists on fresh runs cut mean regret by 25.2% in near ties. The gain vanished when the optimum moved."
+    />
+    <link href="https://aster-hpo.vercel.app/studies/model-selection/" rel="canonical" />
+    <meta content="https://aster-hpo.vercel.app/studies/model-selection/" property="og:url" />
+    <meta content="Model selection study" property="og:title" />
+    <meta
+      content="With 96 runs per search, comparing three finalists on fresh runs cut mean regret by 25.2% in near ties. The gain vanished when the optimum moved."
+      property="og:description"
+    />
+    <meta content="article" property="og:type" />
+    <meta content="summary" name="twitter:card" />
+    <link href="/assets/mark.svg" rel="icon" type="image/svg+xml" />
+    <link href="/assets/style.css?v=9" rel="stylesheet" />
+    <script defer src="/assets/site.js?v=6"></script>
+    <script>
+      window.va = window.va || function () {
+        (window.vaq = window.vaq || []).push(arguments);
+      };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/"
+          ><img alt="" height="34" src="/assets/mark.svg" width="34" />aster <small>0.3</small></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="/#how">How it works</a>
+          <a href="/#gpu">CPU and GPU</a>
+          <a href="/#run">Run it</a>
+          <a aria-current="true" href="/studies/">Studies</a>
+          <a href="https://github.com/kenchengkc/aster-hpo">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="intro">
+        <div class="wrap">
+          <p class="crumb"><a href="/studies/">Studies</a></p>
+          <h1>Testing three finalists on fresh runs cut mean regret by 25.2% in near ties</h1>
+          <p>
+            Regret is the gap between the winner’s expected loss and the lowest expected loss in
+            the pool. The gain disappeared when the best candidate was a noisy one, and neural
+            hedges showed no clear improvement. The method stays opt-in.
+          </p>
+          <p class="meta">1,000 synthetic searches, six candidates, 96 runs per search</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="regret-title">
+        <div class="wrap">
+          <h2 id="regret-title">How often does a search miss the target?</h2>
+          <p>
+            Each search picks one of six candidates. The simulations are synthetic, so every
+            candidate’s expected loss is known. Set the largest gap you would accept between the
+            winner and the best candidate, and see how many searches miss it.
+          </p>
+          <div class="controls" hidden id="selection-controls">
+            <label
+              >Noise model
+              <select id="noise">
+                <option value="near_ties">Near ties</option>
+                <option value="shifted">Shifted optimum</option>
+                <option value="heteroscedastic">Unequal variance</option>
+                <option value="heavy_tail">Heavy tails</option>
+                <option value="additive">Additive</option>
+              </select>
+            </label>
+            <label
+              >Scenarios
+              <select id="scenarios">
+                <option value="">Shared</option>
+                <option value="_independent">Independent</option>
+              </select>
+            </label>
+            <label for="gap"
+              >Acceptable gap <span id="gap-value">0.005</span>
+              <input id="gap" max="40" min="0" step="1" type="range" value="5" />
+            </label>
+          </div>
+          <p class="fine" id="model-note">
+            Near ties with shared scenarios and an acceptable gap of 0.005.
+          </p>
+          <div class="table">
+            <table class="selection-table">
+              <caption>
+                Lower values are better. Changing the gap keeps the same winners.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Mean regret</th>
+                  <th scope="col">Searches above the gap</th>
+                </tr>
+              </thead>
+              <tbody id="selection-rows">
+                <!-- render:selection -->
+<tr><th scope="row">Uniform</th><td>0.01982</td><td><div class="bar"><span style="width:62.8%"></span></div>628</td></tr>
+<tr><th scope="row">Racing</th><td>0.01986</td><td><div class="bar"><span style="width:62.7%"></span></div>627</td></tr>
+<tr><th scope="row">Mean</th><td>0.01642</td><td><div class="bar"><span style="width:56.6%"></span></div>566</td></tr>
+<tr class=chosen><th scope="row">Paired</th><td>0.01483</td><td><div class="bar"><span style="width:53%"></span></div>530</td></tr>
+<tr><th scope="row">Pooled</th><td>0.01628</td><td><div class="bar"><span style="width:57%"></span></div>570</td></tr>
+<!-- /render:selection -->
+              </tbody>
+            </table>
+          </div>
+          <p aria-live="polite" id="selection-result">
+            Paired selection missed the target 98 fewer times than uniform allocation in 1,000
+            searches.
+          </p>
+          <details>
+            <summary>How the five methods spend 96 runs</summary>
+            <div class="details-body">
+              <p>
+                All methods start with six runs per candidate. Uniform splits the remaining 60
+                evenly. Racing applies a single stopping check, keeps at least two candidates and
+                divides those 60 runs among the survivors. Both use every observation to pick a
+                winner.
+              </p>
+              <p>
+                Mean and paired selection each keep three finalists and compare them on 20 fresh
+                runs each. Mean ranks the averages from the first six runs. Paired takes a
+                candidate’s loss difference against each peer, adds one standard error and keeps
+                the worst result as its score. Pooled uses the paired finalists but also counts the
+                first six runs when it picks a winner.
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section aria-labelledby="limits-title" id="limits">
+        <div class="wrap">
+          <h2 id="limits-title">Where paired selection stops helping</h2>
+          <p>
+            Near ties with shared scenarios was the comparison chosen before the run. The other
+            rows are exploratory. An interval that includes zero means the data do not show which
+            method is better.
+          </p>
+          <div aria-label="Paired and uniform regret by case" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Paired minus uniform mean regret across 1,000 searches. Negative favors paired.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Case</th>
+                  <th scope="col">Difference</th>
+                  <th scope="col">Paired 95% interval</th>
+                  <th scope="col">Wins / ties / losses</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Near ties</th>
+                  <td>−0.00499</td>
+                  <td>[−0.00636, −0.00361]</td>
+                  <td>339 / 442 / 219</td>
+                </tr>
+                <tr>
+                  <th scope="row">Shifted optimum</th>
+                  <td>−0.00051</td>
+                  <td>[−0.00301, 0.00200]</td>
+                  <td>229 / 514 / 257</td>
+                </tr>
+                <tr>
+                  <th scope="row">Shifted optimum, independent scenarios</th>
+                  <td>0.00784</td>
+                  <td>[0.00431, 0.01136]</td>
+                  <td>217 / 506 / 277</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Racing also beat paired selection under shared heavy-tailed noise. The paired score can
+            favor a quieter candidate over a better one, and it carries no confidence guarantee.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="hedge-title" id="hedges">
+        <div class="wrap">
+          <h2 id="hedge-title">No clear gain on neural hedges</h2>
+          <p>
+            Here each candidate is a small neural network trained to hedge a simulated option.
+            Paired and uniform selection chose the same model in 185 of 192 broad searches and 156
+            of 192 searches near a fixed control. Each winner was tested on 24 fresh training runs.
+          </p>
+          <div aria-label="Neural hedge results" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Mean squared hedging error, multiplied by one million. Lower is better.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Search range</th>
+                  <th scope="col">Uniform</th>
+                  <th scope="col">Paired</th>
+                  <th scope="col">Difference, 95% interval</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Broad</th>
+                  <td>430.503</td>
+                  <td>430.500</td>
+                  <td>−0.003 [−0.043, 0.037]</td>
+                </tr>
+                <tr>
+                  <th scope="row">Narrow</th>
+                  <td>537.256</td>
+                  <td>537.162</td>
+                  <td>−0.093 [−0.381, 0.195]</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="records-title">
+        <div class="wrap">
+          <h2 id="records-title">Records</h2>
+          <ul class="records">
+            <li><a href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/MATCHED.md">Protocol, seed-level results and replay commands</a></li>
+            <li><a href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/evidence/matched/synthetic/summary.json">Synthetic summary, all ten cases</a></li>
+            <li><a href="/evidence/selection.json">Data behind the controls on this page</a></li>
+            <li><a href="https://github.com/kenchengkc/aster-hpo/blob/main/src/aster_hpo/selection.py">Selector source</a></li>
+          </ul>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          By <a href="https://github.com/kenchengkc">Ken Cheng</a>.
+          <a href="https://github.com/kenchengkc/aster-hpo/blob/main/LICENSE">MIT license</a>.
+        </p>
+        <nav aria-label="Studies">
+          <a aria-current="page" href="/studies/model-selection/">Model selection study</a>
+          <a href="/studies/cpu/">CPU study</a>
+          <a href="/studies/cuda/">CUDA study</a>
+          <a href="/architecture/">Architecture</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

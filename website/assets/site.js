@@ -1,64 +1,41 @@
 "use strict";
 
-const copyButton = document.querySelector("#copy-command");
-const copyStatus = document.querySelector("#copy-status");
-if (copyButton && navigator.clipboard && window.isSecureContext) {
-  copyButton.hidden = false;
-  copyButton.addEventListener("click", async () => {
-    copyButton.textContent = "Copying…";
-    copyButton.disabled = true;
-    let timeout;
-    try {
-      await Promise.race([
-        navigator.clipboard.writeText(
-          document.querySelector("#install-command").textContent,
-        ),
-        new Promise((_, reject) => {
-          timeout = setTimeout(
-            () => reject(new Error("Clipboard unavailable")),
-            1500,
-          );
-        }),
-      ]);
-      copyButton.textContent = "Copied";
-      copyStatus.textContent = "Installation commands copied to clipboard.";
-    } catch {
-      copyButton.textContent = "Select text";
-      copyStatus.textContent =
-        "Clipboard unavailable. Select and copy the commands below.";
-      const range = document.createRange();
-      range.selectNodeContents(document.querySelector("#install-command"));
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-    } finally {
-      clearTimeout(timeout);
-      copyButton.disabled = false;
-    }
-  });
+if (navigator.clipboard && window.isSecureContext) {
+  const status = document.querySelector("#copy-status");
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    const source = document.getElementById(button.dataset.copy);
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = "Copied";
+        status.textContent = "Copied to the clipboard.";
+      } catch {
+        // Leave the text selected so the reader can copy it with the keyboard.
+        window.getSelection().selectAllChildren(source);
+        button.textContent = "Selected";
+        status.textContent = "Clipboard unavailable. The text is selected.";
+      }
+    });
+  }
 }
 
-if ("IntersectionObserver" in window) {
-  const links = [...document.querySelectorAll('nav a[href^="#"]')];
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        for (const link of links) {
-          if (link.hash === `#${entry.target.id}`)
-            link.setAttribute("aria-current", "location");
-          else link.removeAttribute("aria-current");
-        }
-      }
-    },
-    { rootMargin: "-10% 0px -60% 0px" },
-  );
-  for (const link of links) observer.observe(document.querySelector(link.hash));
+const race = document.querySelector("#race");
+if (race) {
+  const buttons = race.querySelectorAll("[data-show]");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      race.dataset.mode = button.dataset.show;
+      for (const other of buttons) other.setAttribute("aria-pressed", other === button);
+    });
+  }
+  race.querySelector(".seg").hidden = false;
 }
 
 // Each curve was counted from the same 1,000 recorded searches.
 async function setupSelection() {
   const panel = document.querySelector("#selection-controls");
+  if (!panel) return;
   const noise = document.querySelector("#noise");
   const scenarios = document.querySelector("#scenarios");
   const gap = document.querySelector("#gap");
@@ -97,13 +74,13 @@ async function setupSelection() {
       row.append(heading);
       row.insertCell().textContent = mean.toFixed(5);
       const bar = document.createElement("div");
-      bar.className = "selection-bar";
+      bar.className = "bar";
       const fill = document.createElement("span");
       fill.style.width = (100 * count) / n + "%";
       bar.append(fill);
       const cell = row.insertCell();
       cell.append(bar, String(count));
-      if (key === "paired") row.className = "selected-policy";
+      if (key === "paired") row.className = "chosen";
       rows.push(row);
     }
     table.replaceChildren(...rows);
@@ -126,5 +103,5 @@ async function setupSelection() {
   panel.hidden = false;
 }
 
-// Keep the static result and protocol available if the data cannot load.
+// Keep the static table and result if the data cannot load.
 setupSelection().catch(() => {});
