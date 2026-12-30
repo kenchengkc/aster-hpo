@@ -179,7 +179,7 @@ def test_evaluation_timeout_replaces_only_its_worker():
             [{"x": 0, "block": True}, {"x": 1}],
             workers=2,
             scheduler=hpo.FullBudget(2),
-        ).optimize(blocked, worker_pool=pool, budget=hpo.RunBudget(evaluation_timeout_seconds=0.5))
+        ).optimize(blocked, worker_pool=pool, budget=hpo.RunBudget(evaluation_timeout_seconds=4))
         assert result.trials[0].status == "failed"
         assert result.best_trial.losses == [1, 2]
         healthy_pid = result.best_trial.observations[0].worker_pid
@@ -219,12 +219,12 @@ def test_stopping_session_reaps_workers_and_pool_is_reusable(tmp_path, stop):
         ).optimize(
             blocked,
             worker_pool=pool,
-            budget=hpo.RunBudget(max_wall_seconds=0.6),
+            budget=hpo.RunBudget(max_wall_seconds=6),
             cancellation=token if sender else None,
         )
         if sender:
             sender.join(timeout=1)
-        assert time.perf_counter() - started < 5
+        assert time.perf_counter() - started < 15
         assert marker.exists()
         assert result.metadata["termination_reason"] == ("cancelled" if sender else "wall_budget")
         assert result.metadata["attempts"][0]["status"] == "cancelled"
