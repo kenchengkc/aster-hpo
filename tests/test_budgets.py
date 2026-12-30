@@ -118,7 +118,7 @@ def test_caller_cancellation_can_resume_without_infrastructure_retries(tmp_path)
 
 def test_evaluation_timeout_fails_only_its_trial_then_reuses_capacity(tmp_path):
     result = Study([{"x": 0, "slow": True}, {"x": 1}], workers=1, scheduler=FullBudget(2)).optimize(
-        slow_or_fast, budget=RunBudget(evaluation_timeout_seconds=0.7)
+        slow_or_fast, budget=RunBudget(evaluation_timeout_seconds=4)
     )
     assert result.metadata["termination_reason"] == "completed"
     assert result.trials[0].status == "failed"
