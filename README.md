@@ -1,51 +1,42 @@
 # Aster
 
-Aster runs parallel hyperparameter searches for noisy simulations. It compares
-candidates on shared scenarios, stops weaker candidates early, and audits the
-winner on fresh samples. The Python 3.11+ core has no runtime dependencies.
+Aster is a Python library for hyperparameter search when the same settings can
+score differently on every run. It compares candidates on shared random
+scenarios, stops the clear losers early and scores the winner on fresh ones.
 
-**Which model would you choose after 96 training runs?** In 1,000
-[synthetic searches with near ties](docs/MATCHED.md), comparing three
-finalists on fresh runs cut mean regret by **25.2%** versus splitting the
-budget evenly. Regret is the expected loss above the best candidate in
-the pool. Moving the optimum toward noisier candidates erased the gain.
-Across [384 neural hedge searches](docs/MATCHED.md#neural-hedges) there
-was no clear improvement in test error. The selector is opt-in.
+[Website](https://aster-hpo.vercel.app/) · [How racing works](DESIGN.md) · [Studies](https://aster-hpo.vercel.app/studies/) · [Reproduce the results](docs/BENCHMARKING.md)
 
-When the goal is to save work, [racing](docs/RESULTS.md) used **52.3% fewer
-training runs** in a simulated options market. Racing and a fixed budget
-picked the same settings on all 20 seeds. In a [near-tie test](docs/RESULTS.md#diagnostics-where-pruning-can-lose),
-racing discarded a true optimum in 11 of 20 runs.
+## Try it
 
-[How racing works](DESIGN.md) · [Reproduce the studies](docs/BENCHMARKING.md) · [Project website](https://aster-hpo.vercel.app/)
-
-## Run a search
-
-From the repository root, compare fixed and adaptive budgets on four neural
-hedges. Each training run uses new weights and simulated price paths.
+You need Python 3.11 or newer. The core has no runtime dependencies. Aster is
+not on PyPI, so install it from a clone.
 
 ```bash
+git clone https://github.com/kenchengkc/aster-hpo
+cd aster-hpo
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[benchmark]'
-python -m examples.hedging --workers 2 --configs 4 --output results/hedging-pilot
+python -m pip install -e .
+python examples/noisy_quadratic.py
 ```
 
-The fixed budget trains each hedge nine times. Racing can stop after three.
-Both methods audit their winners on eight fresh runs. Compare `replications`,
-`search_wall_seconds`, and `audit_mean` (mean squared hedging error) in
-`results/hedging-pilot/summary.json`. Use a new output directory for each run.
+The last command searches 16 candidates twice on a cheap synthetic loss and
+finishes in about a second.
 
-For a [strategy comparison](examples/hedging_controls.py), run
-`python -m examples.hedging_controls`. With seed 42 and 2,048 held-out paths,
-Black–Scholes delta hedging had lower error (0.000385) than a fixed neural
-hedge (0.000528) or no hedge (0.014849), including transaction costs.
+| Search | Runs | Stopped early | Winner |
+| --- | ---: | ---: | --- |
+| Full, 27 runs per candidate | 432 | 0 | `x = 0.088` |
+| Racing, checks after 3 and 9 runs | 72 | 15 | `x = 0.088` |
+
+Both searches find the best candidate in the pool. This is one easy example
+with one seed. The [studies](#what-the-studies-found) measure harder cases,
+including some where racing drops the best candidate.
 
 ## Use your own simulation
 
-Return a finite loss per replication. This example shares a random target
-across candidates at each replication index. Save it as a Python file so
-the worker processes can import the objective.
+Return a finite loss for each run. Use `replication.scenario_seed` for the
+randomness every candidate should share. Save this as a Python file so the
+worker processes can import the function.
 
 ```python
 import random
@@ -60,62 +51,73 @@ def loss(config, replication):
 
 if __name__ == "__main__":
     configs = sample_configs({"x": Float(-2, 2)}, count=16, seed=17)
-    study = Study(configs, scheduler=ReplicationRace((3, 9, 27)), workers=2, seed=17)
+    race = ReplicationRace(checkpoints=(3, 9, 27))
+    study = Study(configs, scheduler=race, workers=2, seed=17)
     result = study.optimize(loss)
-    if result.best_trial is not None:
-        winner = result.best_trial.config
-        checked = audit(loss, winner, replications=100, seed=17)
-        print(winner, checked.mean, checked.standard_error)
+    winner = result.best_trial.config
+    checked = audit(loss, winner, replications=100, seed=17)
+    print(winner, checked.mean, checked.standard_error)
 ```
 
-Only candidates that reach the final checkpoint can win. The
-[scheduler](src/aster_hpo/schedulers.py) compares paired losses at each
-earlier checkpoint. [Full budget and ASHA](docs/BASELINES.md) provide
-fixed and rank-based alternatives.
+After 3 and 9 runs, racing compares each candidate with the best other one on
+matching runs. It drops the candidate if its average loss is worse by more than
+twice the standard error of the difference. Only candidates that finish all 27
+runs can win. The rule is a [heuristic](DESIGN.md#how-the-scheduler-decides)
+with no guarantee.
 
-To spend exactly 96 calls, replace the study above with this example
-inside the same main block. The first round costs 36 calls. Three finalists
-receive 20 new runs each. The audit has its own budget.
+- [Full budget and ASHA](docs/BASELINES.md) are the fixed and rank-based alternatives.
+- [Paired selection](docs/MATCHED.md#use-the-selector) spends an exact number of runs.
+- The [runtime](docs/RUNTIME.md) can resume from SQLite, cancel a search and limit
+  time per run. [Worker pools](docs/WORKER_POOLS.md) reuse processes across searches.
 
-```python
-from aster_hpo.selection import paired_search
+## What the studies found
 
-pool = configs[:6]
-result = paired_search(loss, pool, budget=96, pilot=6, finalists=3, seed=17)
-winner = pool[result.winner]
-print(winner, audit(loss, winner, replications=100, seed=17).mean)
-```
+All of these use simulated data.
 
-The [runtime](docs/RUNTIME.md) supports SQLite recovery, cancellation and
-per-run timeouts. See the [stop and resume example](examples/budgeted_search.py)
-or [reuse worker processes](docs/WORKER_POOLS.md) across studies.
-
-## Benchmark results
-
-Rebuild this table from [saved A100 results](docs/evidence/cuda-launch-2026-11-04/README.md)
-with the standard library. No GPU or package installation is needed.
-
-```bash
-python -m benchmarks.workflow_report
-```
-
-Each search used four configurations, four training runs per configuration
-and three independent audits of the winner. Times are medians over three
-seeds on one host with an NVIDIA A100 PCIe 40 GB. They include setup,
-transfers, search, writes and audit, excluding interpreter startup and exit.
+- **Racing saved work on one hedging workload.** It used [52.3% fewer training
+  runs](docs/RESULTS.md) than a fixed budget and picked the same settings on all
+  20 seeds. In a [near-tie test](docs/RESULTS.md#diagnostics-where-pruning-can-lose),
+  it dropped a true best candidate in 11 of 20 searches.
+- **Fresh runs for three finalists helped in near ties.** At 96 runs per search,
+  [mean regret fell 25.2%](docs/MATCHED.md) across 1,000 synthetic searches. Regret
+  is the winner's expected loss above the best in the pool. Moving the best
+  candidate toward noisier settings erased the gain, and 384 neural hedge
+  searches showed no clear improvement.
+- **The GPU paid off only on the larger workload.** Times below are medians over
+  three seeds for one full search and audit on a host with an NVIDIA A100 PCIe 40 GB.
 
 | Paths per training batch / evaluation | NumPy, 1 worker | NumPy, 4 workers | Original CUDA | Optimized CUDA |
 | --- | ---: | ---: | ---: | ---: |
 | 128 / 2,048 | 1.032 s | 0.742 s | 4.625 s | 0.923 s |
 | 4,096 / 32,768 | 16.720 s | 8.865 s | 5.264 s | 3.604 s |
 
-Four CPU workers won the smaller workload. On the larger one, optimized
-CUDA was **2.57× faster** than four workers by median paired ratio.
-All seven financial metrics agreed within the study tolerances.
+On the larger workload, optimized CUDA was **2.57× faster** than four CPU
+workers. That is the median of the per-seed ratios, so it differs from the
+ratio of the medians. Rebuild the comparison from the
+[saved records](docs/evidence/cuda-launch-2026-11-04/README.md) with
+`python -m benchmarks.workflow_report`. It needs no GPU or extra packages.
 
-On an [Apple M5](docs/evidence/cpu-training-2026-11-28/README.md), the larger
-workload took one worker 8.913 s with NumPy, 5.791 s with reused arrays
-and 2.873 s with C++ (three-seed medians). Use `--backend numpy_reuse` or
-[install the C++20 extension](native/README.md) for `--backend native`.
+On a different machine, an [Apple M5](docs/evidence/cpu-training-2026-11-28/README.md),
+one worker took 8.913 s on the larger workload with NumPy, 5.791 s with reused
+arrays and 2.873 s with C++.
 
-[CUDA setup](docs/CUDA_WORKFLOW.md#install-and-run) · [Contributing and tests](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [MIT License](LICENSE)
+## Train a neural hedge
+
+This compares fixed and racing budgets on four small networks that hedge a
+simulated option with trading costs. Use a new output directory each time.
+
+```bash
+python -m pip install -e '.[benchmark]'
+python -m examples.hedging --workers 2 --configs 4 --output results/hedging-pilot
+```
+
+Compare `replications`, `search_wall_seconds` and `audit_mean` (mean squared
+hedging error) in `results/hedging-pilot/summary.json`. Add `--backend native`
+after [installing the C++20 package](native/README.md), or see the
+[CUDA setup](docs/CUDA_WORKFLOW.md#install-and-run).
+
+A neural hedge is not automatically better. In `python -m examples.hedging_controls`,
+Black–Scholes delta hedging has lower error (0.000385) than a fixed neural
+hedge (0.000528). Not hedging gives 0.014849.
+
+[Contributing and tests](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)

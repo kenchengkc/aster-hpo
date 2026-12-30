@@ -6,6 +6,22 @@ chosen candidate is than the best in the same pool, using their true
 expected losses. The gain vanished when we moved the optimum. Keep
 the selector opt-in.
 
+## Use the selector
+
+This spends exactly 96 runs on six candidates: 36 in the first round, then
+20 fresh runs for each of three finalists. The audit has its own budget.
+Replace the study in the [README example](../README.md#use-your-own-simulation)
+with these lines, inside the same main block.
+
+```python
+from aster_hpo.selection import paired_search
+
+pool = configs[:6]
+result = paired_search(loss, pool, budget=96, pilot=6, finalists=3, seed=17)
+winner = pool[result.winner]
+print(winner, audit(loss, winner, replications=100, seed=17).mean)
+```
+
 ## Synthetic results
 
 These five methods used the same 1,000 pools and shared scenarios.
