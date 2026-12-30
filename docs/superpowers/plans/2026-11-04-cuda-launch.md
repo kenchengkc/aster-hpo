@@ -1,7 +1,7 @@
 # CUDA launch-overhead Implementation Plan
 
-> Execute continuously under the owner's request. Parallelize independent fused
-> kernels and benchmark collector; one final independent review and data audit.
+> Plan written before the work. See the [results](../../evidence/cuda-launch-2026-11-04/README.md)
+> and the [CUDA guide](../../CUDA_WORKFLOW.md) for what was built and measured.
 
 **Goal:** Reduce launched work in resident training and rebenchmark full search plus audits.
 **Spec:** ../specs/2026-11-04-cuda-launch-design.md

@@ -1,7 +1,7 @@
 # CUDA Workflow Implementation Plan
 
-> Use executing-plans for continuous implementation in the existing worktree;
-> independent CUDA implementation and benchmark collection can run concurrently.
+> Plan written before the work. See the [results](../../evidence/cuda-workflow-2026-11-04/README.md)
+> and the [CUDA guide](../../CUDA_WORKFLOW.md) for what was built and measured.
 
 **Goal:** Execute the actual hedging simulation and HPO objective on CUDA and measure search plus independent audits.
 **Spec:** ../specs/2026-11-04-cuda-workflow-design.md
