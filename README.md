@@ -135,18 +135,19 @@ arrival time. It handles partial fills, cancellations and order changes.
 The replay engine reads the best bid and ask after each event that leaves
 orders on both sides.
 
-With the native package installed, compare two ways of indexing prices
-and two ways of storing orders on the same synthetic inputs.
+The benchmark compares a tree, a sorted vector and a dense price ladder
+on the same synthetic orders. Each runs with two memory layouts, with and
+without a preallocated pool. Install the native package as shown above.
 
 ```bash
-python -m benchmarks.order_book_bench --output results/order-book
+python -m benchmarks.order_book_bench --output results/order-book-pools
 ```
 
-On an Apple M5, a sorted vector processed 21.84 million events per second
-at 16 prices per side, against 20.09 million for a tree. At 1,024 prices
-the tree handled 8.08 million and the vector handled 4.41 million. Both
-comparisons kept each order's fields together.
-[Timings and test conditions](docs/evidence/order-book-2026-12-31/README.md)
+At 1,024 prices per side on an Apple M5, the tree processed 8.83 million
+events per second. A dense ladder reached 25.26 million, or 37.37 million
+with a pool of 2,048 orders. All three stored each order in one record.
+The ladder needs a known price range and uses memory for every tick in it.
+[Setup time, CPU counters and all 12 configurations](docs/evidence/order-book-pools-2026-12-31/README.md)
 
 ## Train a neural hedge
 

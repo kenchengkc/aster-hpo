@@ -1,0 +1,114 @@
+{
+  "schema_version": 2,
+  "events_per_pass": 100000,
+  "repeats": 12,
+  "seed": 17,
+  "shapes": [
+    [
+      16,
+      64
+    ],
+    [
+      128,
+      8
+    ],
+    [
+      1024,
+      1
+    ]
+  ],
+  "variants": [
+    [
+      "tree",
+      "aos",
+      "dynamic"
+    ],
+    [
+      "tree",
+      "aos",
+      "pooled"
+    ],
+    [
+      "tree",
+      "soa",
+      "dynamic"
+    ],
+    [
+      "tree",
+      "soa",
+      "pooled"
+    ],
+    [
+      "flat",
+      "aos",
+      "dynamic"
+    ],
+    [
+      "flat",
+      "aos",
+      "pooled"
+    ],
+    [
+      "flat",
+      "soa",
+      "dynamic"
+    ],
+    [
+      "flat",
+      "soa",
+      "pooled"
+    ],
+    [
+      "dense",
+      "aos",
+      "dynamic"
+    ],
+    [
+      "dense",
+      "aos",
+      "pooled"
+    ],
+    [
+      "dense",
+      "soa",
+      "dynamic"
+    ],
+    [
+      "dense",
+      "soa",
+      "pooled"
+    ]
+  ],
+  "native": {
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/cpu_counters.hpp,include/aster/order_book.hpp,include/aster/replay.hpp,include/aster/training.hpp,src/accounting.cpp,src/bindings.cpp,src/cpu_counters.cpp,src/order_bindings.cpp,src/order_book.cpp,src/replay.cpp,src/training.cpp",
+    "source_sha256": "96305b712be7b5e82eebcc1e08e371fc880f5a079d6eabc61b00f50001e59e3e",
+    "precision": "float64",
+    "fp_contract": "off",
+    "training_math": "Accelerate/vForce"
+  },
+  "scope": "Order matching and quote replay after loading both sides of the book",
+  "environment": {
+    "revision": "2b77df0b16286ce834b4362f204ec81746a60c24",
+    "dirty": false,
+    "python": "3.11.5",
+    "platform": "macOS-26.4-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "cpu_model": "Apple M5",
+    "dependencies": {
+      "aster-hpo": "0.3.0",
+      "numpy": "2.4.1",
+      "scipy": "1.17.0",
+      "matplotlib": "3.10.8",
+      "threadpoolctl": "3.6.0"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    }
+  }
+}

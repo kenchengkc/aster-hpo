@@ -3,8 +3,10 @@
 ## Unreleased
 
 - Add a [C++ limit order book](docs/ORDER_BOOK.md) with partial fills,
-  cancellations, order changes and a replay benchmark that compares two
-  price indexes and two memory layouts.
+  cancellations and order changes. The replay benchmark compares a tree,
+  sorted vector and dense price ladder with two order layouts and optional
+  preallocated pools. It records setup time, throughput, latency and CPU
+  counters where available.
 
 - Add [C++ quote replay](docs/REPLAY.md) to the optional native package,
   with a Python reference, an Aster search example and latency measurements

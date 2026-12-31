@@ -49,8 +49,12 @@ trading cost once. Call `reset(initial_price, cost_rate)` before reusing the led
 limit and market orders in price and arrival order. It returns fills,
 expired market quantities, remaining orders and best bid and ask quotes.
 C++ callers can use [`OrderBook::on_event`](include/aster/order_book.hpp)
-for individual messages. The [order book guide](../docs/ORDER_BOOK.md)
-includes a partial fill and a benchmark for all four storage options.
+for individual messages.
+
+Set `pool_capacity` to reserve space for a fixed number of resting orders.
+For a known range of ticks, use `price_index="dense"` and pass an inclusive
+`price_range=(low, high)`. The [order book guide](../docs/ORDER_BOOK.md)
+covers partial fills, storage limits and CPU counters.
 
 ## Quote replay
 
