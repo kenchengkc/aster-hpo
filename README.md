@@ -164,6 +164,26 @@ throughput from 6.18 to 8.92 million events per second. The single-threaded
 loop had lower 99th-percentile latency at two million arrivals per second.
 [Throughput, tail latency and CPU pinning](docs/evidence/instruments-2026-12-31/README.md)
 
+## Replay Nasdaq market data
+
+The [ITCH reader](docs/ITCH.md) rebuilds displayed orders from a memory-mapped
+file or a UDP multicast feed. The receiver skips duplicate messages and stops
+at the first gap in the sequence.
+
+The benchmark timed 226,180 messages for eight symbols in the first minute
+of trading on January 30, 2020. Across that minute and the earlier data used
+to build the opening books, both paths matched all 953,380 quotes from the
+Python reference.
+
+| Apple M5 | Messages/s at full speed | p99 at recorded speed | p99 at 60× |
+| --- | ---: | ---: | ---: |
+| Memory-mapped file | 10,277,250 | 24.2 µs | 64.1 µs |
+| UDP multicast on loopback | 455,927 | 307.5 µs | 135.1 ms |
+
+Latency starts when a message was due and includes time waiting behind
+earlier messages. The multicast test sent one historical message per
+local packet. [Opening burst, timings and replay commands](docs/evidence/itch-2026-12-31/README.md)
+
 ## Train a neural hedge
 
 This compares fixed and racing budgets on four small networks that hedge a

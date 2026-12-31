@@ -1,0 +1,18 @@
+{
+  "first_ns": 11234909934345,
+  "frames_examined": 17142254,
+  "last_ns": 34259998720864,
+  "messages": 964440,
+  "sha256": "366d07f3a43e2b1066a92e62da2f9aa42855d747d5234cc6d62866ba6fd84d10",
+  "symbols": {
+    "AAPL": 13,
+    "AMD": 347,
+    "AMZN": 398,
+    "MSFT": 5294,
+    "NVDA": 5713,
+    "QQQ": 6562,
+    "SPY": 7457,
+    "TSLA": 8000
+  },
+  "until_ns": 34260000000000
+}

@@ -10,6 +10,7 @@ this checkout.
 | How long do quotes wait under load? | [Replay benchmark](REPLAY.md) · [Apple M5 timings](evidence/replay-2026-12-31/README.md) |
 | How does order storage affect execution speed? | [Order book benchmark](ORDER_BOOK.md#compare-the-implementations) · [Pool and price ladder measurements](evidence/order-book-pools-2026-12-31/README.md) |
 | When do more replay workers help? | [Run the comparison](INSTRUMENTS.md#measure-throughput-and-tail-latency) · [Throughput, latency and CPU pinning](evidence/instruments-2026-12-31/README.md) |
+| How quickly can replay process the Nasdaq open? | [Get the sample and run the benchmark](ITCH.md) · [Mapped file and multicast results](evidence/itch-2026-12-31/README.md) |
 | How much work does pruning save? | [CPU results](RESULTS.md) · [Rebuild the report](#regenerate-the-archived-report-without-rerunning-optimization) |
 | When does pruning remove the optimum? | [Synthetic diagnostics](#synthetic-allocation-diagnostics) |
 | When does CUDA beat four CPU workers? | `python -m benchmarks.workflow_report` reads [saved records](evidence/cuda-launch-2026-11-04/README.md) with the standard library. [Run on a GPU](CUDA_WORKFLOW.md#full-workflow-benchmark) |

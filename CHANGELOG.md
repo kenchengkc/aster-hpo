@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Read [Nasdaq ITCH 5.0](docs/ITCH.md) from memory-mapped files or UDP
+  multicast. The receiver detects sequence gaps and skips duplicate messages.
+  The benchmark checks displayed orders and quotes against a Python reference
+  and measures throughput and tail latency on a historical opening minute.
+
 - Replay [several instruments](docs/INSTRUMENTS.md) inline or with a
   lock-free queue per worker. Linux callers can pin each thread to a CPU.
   The benchmark measures throughput and latency from scheduled arrival.

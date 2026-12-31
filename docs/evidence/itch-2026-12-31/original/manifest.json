@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "start_ns": 34200000000000,
+  "repeats": 1,
+  "speeds": [
+    0,
+    1
+  ],
+  "transports": [
+    "mmap",
+    "multicast"
+  ],
+  "mold_header_bytes": 20,
+  "messages_per_packet": 1,
+  "native": {
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/affinity.hpp,include/aster/cpu_counters.hpp,include/aster/instruments.hpp,include/aster/itch.hpp,include/aster/itch_loopback.hpp,include/aster/market_feed.hpp,include/aster/moldudp.hpp,include/aster/multicast.hpp,include/aster/order_book.hpp,include/aster/replay.hpp,include/aster/spsc_queue.hpp,include/aster/training.hpp,src/accounting.cpp,src/affinity.cpp,src/bindings.cpp,src/cpu_counters.cpp,src/instruments.cpp,src/itch.cpp,src/itch_bindings.cpp,src/itch_loopback.cpp,src/market_feed.cpp,src/moldudp.cpp,src/multicast.cpp,src/order_bindings.cpp,src/replay_output.hpp,src/order_book.cpp,src/replay.cpp,src/training.cpp",
+    "source_sha256": "b4b69e4f7c74af8b8963c8a2c1b2e34f9379edd172f4fc42dbe3cef56b7db4e6",
+    "precision": "float64",
+    "fp_contract": "off",
+    "training_math": "Accelerate/vForce"
+  },
+  "initial_messages": 738260,
+  "timed_messages": 226180,
+  "initial_types": {
+    "A": 359470,
+    "C": 6,
+    "D": 344198,
+    "E": 15845,
+    "F": 603,
+    "H": 8,
+    "I": 960,
+    "L": 381,
+    "P": 7011,
+    "R": 8,
+    "U": 5699,
+    "X": 4063,
+    "Y": 8
+  },
+  "timed_types": {
+    "A": 162088,
+    "C": 211,
+    "D": 39791,
+    "E": 5741,
+    "F": 6863,
+    "I": 2,
+    "P": 2661,
+    "Q": 8,
+    "U": 8660,
+    "X": 155
+  },
+  "first_ns": 34200000118726,
+  "last_ns": 34259998720864,
+  "input_bytes": 30060522,
+  "timed_bytes": 7927813,
+  "tape_sha256": "366d07f3a43e2b1066a92e62da2f9aa42855d747d5234cc6d62866ba6fd84d10",
+  "environment": {
+    "revision": "8e98f750901cb6f7ebe13400659192ffbb6254d9",
+    "dirty": false,
+    "python": "3.11.5",
+    "platform": "macOS-26.4-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "cpu_model": "Apple M5",
+    "dependencies": {
+      "aster-hpo": "0.3.0",
+      "numpy": "2.4.1",
+      "scipy": "1.17.0",
+      "matplotlib": "3.10.8",
+      "threadpoolctl": "3.6.0"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    }
+  }
+}

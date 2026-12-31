@@ -64,6 +64,15 @@ input order. The default of zero workers keeps execution on the caller's
 thread. See the [replay guide](../docs/INSTRUMENTS.md) for Linux CPU
 affinity and the throughput and tail latency benchmark.
 
+## Nasdaq ITCH
+
+`replay_itch(path)` reads a memory-mapped ITCH 5.0 file. On Linux and
+macOS, `receive_itch` reads a bounded MoldUDP64 multicast session and stops
+on a sequence gap. Both return displayed order counts, executions, best
+prices, quote arrays and the quote policy results for each symbol.
+The [ITCH guide](../docs/ITCH.md) shows how to extract a historical sample,
+subscribe to a group and measure latency.
+
 ## Quote replay
 
 `replay(quotes, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate=0.0)`
