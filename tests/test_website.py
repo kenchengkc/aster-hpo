@@ -106,11 +106,11 @@ def test_home_page_numbers(pages):
         group["workload"]: group["workflow_speedup"]["median"]
         for group in read("cuda-launch-2026-11-04/summary.json")["cpu_four_worker_control"]
     }
-    assert f"With {small} training paths per batch, four CPU workers finish first" in text
     assert (
-        f"At {large:,} paths, optimized CUDA is {control['scaled']:.2f}× faster than those four"
-        in text
+        f"Four CPU workers were faster at {small} training paths per batch. "
+        f"The A100 was faster at {large:,}." in text
     )
+    assert f"optimized CUDA was {control['scaled']:.2f}× faster than four CPU workers" in text
 
     m5 = cpu_training("large")["seconds"]
     assert (
@@ -163,7 +163,10 @@ def test_cpu_study_numbers(pages):
     race = methods["race"]
     saved = 1 - race["mean_replications"] / methods["parallel_full"]["mean_replications"]
     for url in ("/studies/cpu/", "/studies/"):
-        assert f"Racing used {saved:.1%} fewer training runs" in pages[url].text
+        assert (
+            f"Racing matched the full search’s winner for each of {race['runs']} seeds "
+            f"with {saved:.1%} fewer training runs" in pages[url].text
+        )
     low, high = race["speedup_bootstrap_95_interval"]
     assert f"{race['median_speedup']:.2f}× faster" in text
     assert f"[{low:.3f}, {high:.3f}]" in text
@@ -290,7 +293,10 @@ def test_model_selection_numbers(pages):
     near = synthetic["near_ties"]
     saved = 1 - near["paired"]["mean_loss"] / near["uniform"]["mean_loss"]
     for url in ("/studies/model-selection/", "/studies/"):
-        assert f"cut mean regret by {saved:.1%} in near ties" in pages[url].text
+        assert (
+            f"With near ties and shared scenarios, paired selection reduced mean regret "
+            f"by {saved:.1%} versus an even split of runs" in pages[url].text
+        )
     fewer = near["uniform"]["above_epsilon"] - near["paired"]["above_epsilon"]
     assert f"missed the target {fewer} fewer times" in text
     for name, case in (
