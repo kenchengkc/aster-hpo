@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Tune [MoldUDP64 packet size and delay](docs/ITCH.md#tune-the-number-of-messages-per-packet)
+  with a persistent Aster study. Each message keeps its original deadline.
+  The selected policy runs on a separate minute of Nasdaq data.
+
 - Add [batched UDP reception](docs/ITCH.md#when-to-batch) on Linux and
   optional MoldUDP64 gap recovery on Linux and macOS. The benchmark
   compares single and batched reads on the same Nasdaq messages and

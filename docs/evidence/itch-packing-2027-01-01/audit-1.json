@@ -1,0 +1,172 @@
+{
+  "block": 1,
+  "search": "ac2e5217cda2fa35f72da9cfac19904173daf190e10dec6651fa11f75437d961",
+  "selected": {
+    "max_messages": 24,
+    "max_wait_ns": 5000
+  },
+  "speeds": {
+    "60": {
+      "runs": [
+        {
+          "index": 0,
+          "first": "control",
+          "started_at": 1798746267.38557,
+          "control": {
+            "elapsed_ns": 999968250,
+            "events_per_second": 96179.0536849545,
+            "p50_ns": 26045.0,
+            "p95_ns": 275850.75,
+            "p99_ns": 556615.75,
+            "p99_9_ns": 938601.7750000053,
+            "max_ns": 1032062,
+            "packets": 96176,
+            "max_hold_ns": 0,
+            "mean_hold_ns": 0.0
+          },
+          "candidate": {
+            "elapsed_ns": 999974666,
+            "events_per_second": 96178.43658451243,
+            "p50_ns": 16366.0,
+            "p95_ns": 28076.25,
+            "p99_ns": 41178.5,
+            "p99_9_ns": 65870.92500000127,
+            "max_ns": 156741,
+            "packets": 31468,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 3666.3463026118784
+          }
+        },
+        {
+          "index": 1,
+          "first": "candidate",
+          "started_at": 1798746269.591488,
+          "candidate": {
+            "elapsed_ns": 999976209,
+            "events_per_second": 96178.28817765403,
+            "p50_ns": 16526.0,
+            "p95_ns": 28519.25,
+            "p99_ns": 42655.75,
+            "p99_9_ns": 65121.27500000078,
+            "max_ns": 191449,
+            "packets": 31468,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 3666.3463026118784
+          },
+          "control": {
+            "elapsed_ns": 999965209,
+            "events_per_second": 96179.3461756328,
+            "p50_ns": 25249.5,
+            "p95_ns": 276137.25,
+            "p99_ns": 604779.25,
+            "p99_9_ns": 960706.9750000348,
+            "max_ns": 1006120,
+            "packets": 96176,
+            "max_hold_ns": 0,
+            "mean_hold_ns": 0.0
+          }
+        }
+      ],
+      "summary": {
+        "pairs": 2,
+        "wins": 2,
+        "p99_geometric_ratio": 0.07223503141210769,
+        "candidate": {
+          "packets": 31468.0,
+          "p50_ns": 16446.0,
+          "p99_ns": 41917.125,
+          "p99_9_ns": 65496.100000001024,
+          "max_hold_ns": 5000.0
+        },
+        "control": {
+          "packets": 96176.0,
+          "p50_ns": 25647.25,
+          "p99_ns": 580697.5,
+          "p99_9_ns": 949654.37500002,
+          "max_hold_ns": 0.0
+        }
+      }
+    },
+    "1": {
+      "runs": [
+        {
+          "index": 0,
+          "first": "control",
+          "started_at": 1798746271.809212,
+          "control": {
+            "elapsed_ns": 59997470333,
+            "events_per_second": 1603.0009176420388,
+            "p50_ns": 13194.0,
+            "p95_ns": 26619.25,
+            "p99_ns": 40234.0,
+            "p99_9_ns": 87744.60000000428,
+            "max_ns": 305926,
+            "packets": 96176,
+            "max_hold_ns": 0,
+            "mean_hold_ns": 0.0
+          },
+          "candidate": {
+            "elapsed_ns": 59997457125,
+            "events_per_second": 1603.00127053093,
+            "p50_ns": 17735.0,
+            "p95_ns": 29320.5,
+            "p99_ns": 39386.0,
+            "p99_9_ns": 61110.72500000015,
+            "max_ns": 232009,
+            "packets": 81342,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 4655.982313674929
+          }
+        },
+        {
+          "index": 1,
+          "first": "candidate",
+          "started_at": 1798746391.798014,
+          "candidate": {
+            "elapsed_ns": 59997454917,
+            "events_per_second": 1603.0013295238791,
+            "p50_ns": 17677.0,
+            "p95_ns": 29071.25,
+            "p99_ns": 38354.5,
+            "p99_9_ns": 55373.90000000014,
+            "max_ns": 292405,
+            "packets": 81342,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 4655.982313674929
+          },
+          "control": {
+            "elapsed_ns": 59997455000,
+            "events_per_second": 1603.0013273062998,
+            "p50_ns": 13093.0,
+            "p95_ns": 26219.75,
+            "p99_ns": 38861.25,
+            "p99_9_ns": 70777.05000000086,
+            "max_ns": 451135,
+            "packets": 96176,
+            "max_hold_ns": 0,
+            "mean_hold_ns": 0.0
+          }
+        }
+      ],
+      "summary": {
+        "pairs": 2,
+        "wins": 2,
+        "p99_geometric_ratio": 0.9829334446037837,
+        "candidate": {
+          "packets": 81342.0,
+          "p50_ns": 17706.0,
+          "p99_ns": 38870.25,
+          "p99_9_ns": 58242.312500000146,
+          "max_hold_ns": 5000.0
+        },
+        "control": {
+          "packets": 96176.0,
+          "p50_ns": 13143.5,
+          "p99_ns": 39547.625,
+          "p99_9_ns": 79260.82500000257,
+          "max_hold_ns": 0.0
+        }
+      }
+    }
+  }
+}

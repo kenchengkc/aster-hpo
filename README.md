@@ -191,6 +191,11 @@ keeps single-packet reads as the default. In a separate test, it recovered
 all 2,712 messages deliberately withheld across 12 passes.
 [Linux packet loss, latency and recovery](docs/evidence/itch-udp-2026-12-31/README.md)
 
+A [packet grouping study](docs/evidence/itch-packing-2027-01-01/README.md)
+uses Aster to tune how many messages a simulated publisher should send
+together and how long it can wait. It selects settings on the opening
+minute and checks them on the next minute at two replay speeds.
+
 ## Train a neural hedge
 
 This compares fixed and racing budgets on four small networks that hedge a

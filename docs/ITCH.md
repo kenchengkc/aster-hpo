@@ -238,3 +238,80 @@ number of datagrams divided by successful reads. It excludes empty calls.
 The `runs` directory contains raw latency samples in message order.
 
 [Linux throughput, loss and latency results](evidence/itch-udp-2026-12-31/README.md)
+
+## Tune the number of messages per packet
+
+The [Linux study](evidence/itch-udp-2026-12-31/README.md) measured how many
+datagrams the receiver reads per call. Here the receiver reads one datagram
+at a time. Aster varies how many messages the **publisher** puts in each
+datagram and how long it waits before sending.
+
+[Nasdaq's MoldUDP64 specification](https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/moldudp64.pdf)
+allows multiple consecutive messages in a packet. The
+[historical file format](https://www.nasdaqtrader.com/content/technicalSupport/specifications/dataproducts/binaryfile.pdf)
+preserves message lengths and contents. We construct new packet boundaries
+on the eight-symbol extract. The experiment measures a simulated publisher
+and local receiver. It cannot tell us how Nasdaq grouped the original feed.
+
+### Run a persistent study
+
+Start with the [first minute](#prepare-the-opening-minute) and the same
+compressed prefix. Keep the entire earlier history in both files to
+reconstruct the opening books. The longer file ends just before 09:32.
+
+```bash
+python -m benchmarks.itch_sample --input results/01302020-prefix.gz \
+  --until-ns 34320000000000 --output results/next.itch
+python -m benchmarks.itch_packing --input results/open.itch \
+  --holdout results/next.itch --output results/packing
+python -m benchmarks.itch_packing --input results/open.itch \
+  --holdout results/next.itch --output results/packing --block 1
+```
+
+The second file has SHA-256
+`88cb1b1216f704eda3b5fe29494f509178740397fd1b446636a1ba2b844e60ff`.
+The runner checks that the first file is its exact prefix. Use
+`--max-pairs 1` for a short search run. Repeat the same search command
+without the limit to continue from SQLite. Keep the full output directory,
+including the pair records. Use a new directory after changing the inputs,
+benchmark code or native build.
+
+Aster selects the settings on 09:30–09:31 New York time at 60× speed.
+Each candidate runs six times, each time next to a fresh one-message
+control. The order alternates between pairs. A single worker keeps
+competing replays off the socket. The search minimizes the mean log of
+the candidate's p99 divided by its paired control's p99. A geometric
+mean ratio of 0.8 means a 20% reduction across pairs.
+
+After selection, run blocks 1 through 4 in separate sessions. Each
+block checks the same fixed policy twice at 60× and twice at recorded
+speed on 09:31–09:32. A completed block returns its saved result.
+A partial block resumes from its journals. Repeating a block number
+does not add evidence.
+
+### Timing and limits
+
+Each packet holds up to 2, 8 or 24 messages and waits up to 0, 1 or 5 µs
+of replay time. At zero wait, only messages due at the same time can
+share a packet. A full packet leaves when its last message is due.
+A partial packet waits until its deadline, even at the end of the file.
+The sender caps the UDP payload at 1,472 bytes, including the MoldUDP64
+header. That fits a 1,500-byte IPv4 packet with standard headers.
+[UDP packet size guidance](https://www.rfc-editor.org/rfc/rfc8085.html#section-3.2)
+
+Suppose three messages are due at 0, 1 and 20 µs. With an eight-message
+limit and a 5 µs timer, the first packet leaves at 5 µs. The first two
+messages have already waited 5 and 4 µs. Both delays count. The third
+message starts its own timer.
+
+The [native replay](../native/src/market_feed.cpp) times every message
+from its scheduled arrival through its own book update and quote capture.
+This keeps late sends and queueing in the results, following the timing
+principle described by [wrk2](https://github.com/giltene/wrk2).
+After each pass, Python checks every quote and final stock summary.
+Packet construction happens before timing. The sender still limits the
+number of outstanding datagrams to eight, so packing can increase the
+number of messages in flight. This study does not measure network loss or
+recovery under grouping.
+
+[Search results and held-out checks](evidence/itch-packing-2027-01-01/README.md)
