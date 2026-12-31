@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(aster_native VERSION 0.5.0 LANGUAGES CXX)
+project(aster_native VERSION 0.6.0 LANGUAGES CXX)
 
 option(ASTER_BUILD_PYTHON "Build the optional Python companion" OFF)
 option(ASTER_BUILD_TESTS "Build native correctness tests" ON)
@@ -7,7 +7,10 @@ option(ASTER_BUILD_BENCHMARKS "Build standalone native benchmarks" ON)
 option(ASTER_ENABLE_SANITIZERS "Enable address and undefined behavior checks" OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(aster_accounting STATIC src/accounting.cpp src/cpu_counters.cpp src/order_book.cpp src/replay.cpp src/training.cpp)
+find_package(Threads REQUIRED)
+add_library(aster_accounting STATIC src/accounting.cpp src/affinity.cpp src/cpu_counters.cpp
+            src/instruments.cpp src/order_book.cpp src/replay.cpp src/training.cpp)
+target_link_libraries(aster_accounting PUBLIC Threads::Threads)
 target_include_directories(aster_accounting PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(aster_accounting PUBLIC cxx_std_20)
 set_target_properties(aster_accounting PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -38,6 +41,12 @@ set(ASTER_RECORDED_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${ASTER_BUILD_UPP
 
 if(ASTER_BUILD_TESTS)
   enable_testing()
+  foreach(test_name IN ITEMS affinity spsc_queue instruments)
+    add_executable(${test_name}_tests tests/test_${test_name}.cpp)
+    target_link_libraries(${test_name}_tests PRIVATE aster_accounting)
+    add_test(NAME ${test_name} COMMAND ${test_name}_tests)
+    set_tests_properties(${test_name} PROPERTIES TIMEOUT 30)
+  endforeach()
   add_executable(accounting_tests tests/test_accounting.cpp)
   target_link_libraries(accounting_tests PRIVATE aster_accounting)
   add_test(NAME accounting COMMAND accounting_tests)
@@ -53,9 +62,8 @@ if(ASTER_BUILD_TESTS)
 endif()
 
 if(ASTER_BUILD_BENCHMARKS)
-  find_package(Threads REQUIRED)
   add_executable(replay_bench benchmarks/replay_bench.cpp)
-  target_link_libraries(replay_bench PRIVATE aster_accounting Threads::Threads)
+  target_link_libraries(replay_bench PRIVATE aster_accounting)
   target_compile_definitions(replay_bench PRIVATE
     ASTER_BUILD_TYPE="${CMAKE_BUILD_TYPE}" ASTER_BUILD_FLAGS="${ASTER_RECORDED_FLAGS}")
   add_executable(accounting_bench benchmarks/accounting_bench.cpp)
@@ -72,11 +80,12 @@ if(ASTER_BUILD_PYTHON)
   nanobind_add_module(_core NB_STATIC src/bindings.cpp src/order_bindings.cpp)
   target_link_libraries(_core PRIVATE aster_accounting)
   # Embed the exact native source revision even when a wheel is built from an sdist.
-  set(ASTER_SOURCE_FILES CMakeLists.txt include/aster/accounting.hpp include/aster/cpu_counters.hpp
-                         include/aster/order_book.hpp
-                         include/aster/replay.hpp include/aster/training.hpp
-                         src/accounting.cpp src/bindings.cpp src/cpu_counters.cpp
-                         src/order_bindings.cpp
+  set(ASTER_SOURCE_FILES CMakeLists.txt include/aster/accounting.hpp include/aster/affinity.hpp
+                         include/aster/cpu_counters.hpp include/aster/instruments.hpp
+                         include/aster/order_book.hpp include/aster/replay.hpp
+                         include/aster/spsc_queue.hpp include/aster/training.hpp
+                         src/accounting.cpp src/affinity.cpp src/bindings.cpp src/cpu_counters.cpp
+                         src/instruments.cpp src/order_bindings.cpp
                          src/order_book.cpp src/replay.cpp src/training.cpp)
   set(ASTER_SOURCE_HASHES "")
   foreach(source IN LISTS ASTER_SOURCE_FILES)

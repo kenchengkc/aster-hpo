@@ -1,5 +1,6 @@
 // Latency starts at scheduled arrival, even when the producer falls behind.
 #include "aster/replay.hpp"
+#include "aster/spsc_queue.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -115,9 +116,7 @@ void run_inline(const Quotes& quotes, Trial& trial) {
 }
 
 void run_queued(const Quotes& quotes, Trial& trial, std::size_t capacity) {
-    std::vector<aster::Quote> ring(capacity);
-    alignas(128) std::atomic<std::size_t> published{0};
-    alignas(128) std::atomic<std::size_t> consumed{0};
+    aster::SpscQueue<aster::Quote> queue(capacity);
     std::atomic<bool> cancelled{false};
     std::thread producer([&] {
         std::size_t blocked = 0;
@@ -125,27 +124,21 @@ void run_queued(const Quotes& quotes, Trial& trial, std::size_t capacity) {
         for (std::size_t i = 0; i < quotes.size(); ++i) {
             while (elapsed(trial.start) < quotes[i].timestamp_ns)
                 if (cancelled.load(std::memory_order_relaxed)) return;
-            if (i - consumed.load(std::memory_order_acquire) == capacity) {
+            if (!queue.try_push(quotes[i])) {
                 ++blocked;
-                while (i - consumed.load(std::memory_order_acquire) == capacity)
+                do {
                     if (cancelled.load(std::memory_order_relaxed)) return;
+                } while (!queue.try_push(quotes[i]));
             }
-            ring[i % capacity] = quotes[i];
-            // Publish the complete quote, and the clock origin on the first iteration.
-            published.store(i + 1, std::memory_order_release);
         }
         trial.blocked = blocked;
     });
     try {
         for (std::size_t i = 0; i < quotes.size(); ++i) {
-            std::size_t count;
-            do {
-                count = published.load(std::memory_order_acquire);
-            } while (count == i);
-            trial.max_depth = std::max(trial.max_depth, count - i);
-            const auto quote = ring[i % capacity];
-            // Only return the slot to the producer after copying all its fields.
-            consumed.store(i + 1, std::memory_order_release);
+            aster::Quote quote;
+            std::size_t depth;
+            while (!queue.try_pop(quote, depth)) {}
+            trial.max_depth = std::max(trial.max_depth, depth);
             trial.deliver(i, quote);
         }
     } catch (...) {

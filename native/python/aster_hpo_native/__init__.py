@@ -6,18 +6,20 @@ from numbers import Integral, Real
 import numpy as np
 
 from . import _core
-from ._core import Accounting, Ledger, build_info
+from ._core import Accounting, Ledger, allowed_cpus, build_info
 
 __version__ = _core.__version__
 __all__ = [
     "Accounting",
     "Ledger",
     "TrainingWorkspace",
+    "allowed_cpus",
     "build_info",
     "hedge_pnl",
     "hedge_pnl_into",
     "replay",
     "replay_orders",
+    "replay_instruments",
 ]
 
 
@@ -126,20 +128,11 @@ def replay(quotes, *, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate
     )
 
 
-def replay_orders(
-    events, *, price_index="tree", order_layout="aos", pool_capacity=0, price_range=None
-):
-    """Match int64 (time_ns, action, id, side, price_ticks, quantity) rows in order.
-
-    Actions 1, 2, 3 and 4 submit a limit, submit a market order, cancel and modify.
-    A positive pool_capacity caps the number of simultaneous resting orders.
-    The dense price index requires an inclusive price_range=(low, high) in ticks.
-    The input may be memory-mapped. Keep it stable until the call returns.
-    """
+def _order_input(events, columns, pool_capacity, price_range):
     if not isinstance(events, np.ndarray) or events.dtype != np.int64:
         raise TypeError("events must be a NumPy int64 array")
-    if events.ndim != 2 or events.shape[1] != 6 or not len(events):
-        raise ValueError("events must have shape (n, 6) with at least one row")
+    if events.ndim != 2 or events.shape[1] != columns or not len(events):
+        raise ValueError(f"events must have shape (n, {columns}) with at least one row")
     if not events.flags.aligned or not events.flags.c_contiguous:
         raise ValueError("events must be aligned and C-contiguous")
     if isinstance(pool_capacity, bool) or not isinstance(pool_capacity, Integral):
@@ -152,4 +145,60 @@ def replay_orders(
         if any(isinstance(p, bool) or not isinstance(p, Integral) for p in price_range):
             raise TypeError("price_range must contain integer ticks")
         price_range = tuple(map(int, price_range))
-    return _core._replay_orders(events, price_index, order_layout, int(pool_capacity), price_range)
+    return int(pool_capacity), price_range
+
+
+def replay_orders(
+    events, *, price_index="tree", order_layout="aos", pool_capacity=0, price_range=None
+):
+    """Match int64 (time_ns, action, id, side, price_ticks, quantity) rows in order.
+
+    Actions 1, 2, 3 and 4 submit a limit, submit a market order, cancel and modify.
+    A positive pool_capacity caps the number of simultaneous resting orders.
+    The dense price index requires an inclusive price_range=(low, high) in ticks.
+    The input may be memory-mapped. Keep it stable until the call returns.
+    """
+    capacity, bounds = _order_input(events, 6, pool_capacity, price_range)
+    return _core._replay_orders(events, price_index, order_layout, capacity, bounds)
+
+
+def replay_instruments(
+    events,
+    *,
+    instruments,
+    workers=0,
+    queue_capacity=1024,
+    cpus=(),
+    price_index="tree",
+    order_layout="aos",
+    pool_capacity=0,
+    price_range=None,
+):
+    """Replay rows with an instrument ID followed by the six replay_orders fields.
+
+    Return one result per instrument, in ID order. Indices in fills and unfilled
+    refer to the instrument's own rows. Set workers=0 to run inline. On Linux,
+    cpus can specify the dispatcher CPU followed by one distinct CPU per worker.
+    Keep the input unchanged during the call.
+    """
+    capacity, bounds = _order_input(events, 7, pool_capacity, price_range)
+    cpus = tuple(cpus)
+    values = (instruments, workers, queue_capacity, *cpus)
+    if any(isinstance(v, bool) or not isinstance(v, Integral) for v in values):
+        raise TypeError(
+            "Instrument count, worker count, queue capacity and CPU IDs must be integers"
+        )
+    if instruments < 1 or workers < 0 or queue_capacity < 1:
+        raise ValueError("Expected positive instrument and queue sizes and nonnegative workers")
+    run = _core._replay_instruments(
+        events,
+        instruments=int(instruments),
+        workers=int(workers),
+        queue_capacity=int(queue_capacity),
+        cpus=list(map(int, cpus)),
+        price_index=price_index,
+        order_layout=order_layout,
+        pool_capacity=capacity,
+        price_range=bounds,
+    )
+    return run["instruments"]
