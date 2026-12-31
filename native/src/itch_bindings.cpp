@@ -90,11 +90,11 @@ nb::dict measure(Tape data, std::uint64_t start_ns, std::uint32_t speed, bool mu
     return out;
 }
 
-nb::dict probe(Tape data, std::uint64_t start_ns, std::size_t batch_size) {
+nb::dict probe(Tape data, std::uint64_t start_ns, std::size_t batch_size, std::uint32_t speed) {
     feed::LossProbe run;
     {
         nb::gil_scoped_release release;
-        run = feed::probe_itch_loss({data.data(), data.size()}, start_ns, batch_size);
+        run = feed::probe_itch_loss({data.data(), data.size()}, start_ns, batch_size, speed);
     }
     nb::dict out;
     out["sent"] = run.sent;
@@ -113,7 +113,7 @@ void bind_itch(nb::module_& module) {
                nb::arg("session"), nb::arg("packet_limit"), nb::arg("timeout_ms"),
                nb::arg("batch_size") = 1, nb::arg("recovery") = nb::none());
     module.def("_probe_itch_loss", &probe, nb::arg("data").noconvert(), nb::arg("start_ns"),
-               nb::arg("batch_size"));
+               nb::arg("batch_size"), nb::arg("speed") = 0);
     module.def("_measure_itch", &measure, nb::arg("data").noconvert(), nb::arg("start_ns"),
                nb::arg("speed"), nb::arg("multicast"), nb::arg("capture"),
                nb::arg("batch_size") = 1, nb::arg("drop_every") = 0, nb::arg("recovery") = nb::none());

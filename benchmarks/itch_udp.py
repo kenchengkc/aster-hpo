@@ -66,7 +66,9 @@ def _packets_per_batch(packets, batches, size):
 
 def _probe(data, manifest, size):
     # This pass has no sender window and does not update the book after loss.
-    row = native._core._probe_itch_loss(data, start_ns=manifest["start_ns"], batch_size=size)
+    row = native._core._probe_itch_loss(
+        data, start_ns=manifest["start_ns"], batch_size=size, speed=manifest["loss_speed"]
+    )
     sent = row["sent"]
     if (
         sent != manifest["timed_messages"]
@@ -136,12 +138,22 @@ def _check_gap(data, manifest):
 
 
 def run(
-    input_path, output, *, start_ns=OPEN_NS, speed=60, repeats=6, batch_size=8, drop_every=1000
+    input_path,
+    output,
+    *,
+    start_ns=OPEN_NS,
+    speed=60,
+    repeats=6,
+    batch_size=8,
+    drop_every=1000,
+    loss_speed=0,
 ):
     if not 0 <= start_ns < 86_400_000_000_000 or not 1 <= speed < 2**32 or not 1 <= repeats <= 100:
         raise ValueError(
             "Use a valid time since midnight, positive uint32 speed and 1..100 repeats"
         )
+    if not 0 <= loss_speed < 2**32:
+        raise ValueError("loss_speed must be zero or a positive uint32")
     if not 2 <= batch_size <= 64:
         raise ValueError("batch_size must be in 2..64")
     data = np.memmap(input_path, mode="r", dtype=np.uint8)
@@ -149,6 +161,7 @@ def run(
         "schema_version": 1,
         "start_ns": start_ns,
         "speed": speed,
+        "loss_speed": loss_speed,
         "repeats": repeats,
         "batch_size": batch_size,
         "drop_every": drop_every,
@@ -172,7 +185,12 @@ def run(
     del captured, expected
 
     rows, medians = [], []
-    for scenario, pace in (("throughput", 0), ("latency", speed), ("loss", 0), ("recovery", speed)):
+    for scenario, pace in (
+        ("throughput", 0),
+        ("latency", speed),
+        ("loss", loss_speed),
+        ("recovery", speed),
+    ):
         recovering = scenario == "recovery"
         sizes = (batch_size,) if recovering else (1, batch_size)
         passes = {size: [] for size in sizes}
@@ -231,6 +249,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--start-ns", type=int, default=OPEN_NS)
     parser.add_argument("--speed", type=int, default=60)
+    parser.add_argument(
+        "--loss-speed",
+        type=int,
+        default=0,
+        help="Scale recorded arrival times for the loss probe. Zero sends as fast as possible.",
+    )
     parser.add_argument("--repeats", type=int, default=6)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--drop-every", type=int, default=1000)

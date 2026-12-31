@@ -174,6 +174,49 @@ public:
     }
 };
 
+struct Schedule {
+    std::uint64_t initial_messages = 0, timed_messages = 0;
+    std::uint64_t first_ns = 0, last_ns = 0;
+    Bytes timed;
+    std::vector<Batch> packets;
+    std::vector<std::int64_t> due;
+};
+
+// Prepare identical arrival times and MoldUDP64 frames for the book and loss
+// tests. The loss probe only needs the scheduled datagrams.
+Schedule prepare(Bytes frames, std::uint64_t start_ns, std::uint32_t speed, bool multicast,
+                 std::size_t drop_every, Market* market) {
+    Schedule run;
+    while (!frames.empty()) {
+        const auto before = frames;
+        const auto m = itch::decode(itch::next_frame(frames));
+        if (m.timestamp_ns < run.last_ns)
+            throw std::invalid_argument("Historical schedule requires ordered timestamps");
+        run.last_ns = m.timestamp_ns;
+        if (m.timestamp_ns < start_ns) {
+            if (market) market->apply(m);
+            ++run.initial_messages;
+            continue;
+        }
+        if (!run.timed_messages) {
+            run.timed = before;
+            run.first_ns = m.timestamp_ns;
+        }
+        const auto offset = speed ? (m.timestamp_ns - run.first_ns) / speed : 0;
+        if (speed && market) run.due.push_back(static_cast<std::int64_t>(offset));
+        // Keep the final packet so every omission has a later sequence to expose it.
+        if (multicast && (!drop_every || (run.timed_messages + 1) % drop_every || frames.empty())) {
+            const auto frame = before.first(before.size() - frames.size());
+            const auto seq = run.initial_messages + run.timed_messages + 1;
+            run.packets.push_back({mold::encode(test_session, seq, 1, frame),
+                                   static_cast<std::int64_t>(offset)});
+        }
+        ++run.timed_messages;
+    }
+    if (run.timed.empty()) throw std::invalid_argument("No ITCH messages at or after start_ns");
+    return run;
+}
+
 std::int64_t elapsed(Clock::time_point start) {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
 }
@@ -222,42 +265,18 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
     if (drop_every == 1) throw std::invalid_argument("Drop interval must be at least two");
     Market market(capture);
     Measurement run;
-    std::vector<Batch> packets;
-    std::vector<std::int64_t> due;
-    Bytes timed;
-    // Inspect the schedule before timing. The measured path decodes the original
-    // bytes again. Both paths inherit the same displayed orders at the cutoff.
-    while (!frames.empty()) {
-        const auto before = frames;
-        const auto m = itch::decode(itch::next_frame(frames));
-        if (m.timestamp_ns < run.last_ns)
-            throw std::invalid_argument("Historical schedule requires ordered timestamps");
-        run.last_ns = m.timestamp_ns;
-        if (m.timestamp_ns < start_ns) {
-            market.apply(m);
-            ++run.initial_messages;
-            continue;
-        }
-        if (!run.timed_messages) {
-            timed = before;
-            run.first_ns = m.timestamp_ns;
-        }
-        const auto offset = speed ? (m.timestamp_ns - run.first_ns) / speed : 0;
-        if (speed) due.push_back(static_cast<std::int64_t>(offset));
-        // Keep the final packet so every omission has a later sequence to expose it.
-        if (multicast && (!drop_every || (run.timed_messages + 1) % drop_every || frames.empty())) {
-            const auto frame = before.first(before.size() - frames.size());
-            const auto seq = run.initial_messages + run.timed_messages + 1;
-            packets.push_back({mold::encode(test_session, seq, 1, frame), static_cast<std::int64_t>(offset)});
-        }
-        ++run.timed_messages;
-    }
-    if (timed.empty()) throw std::invalid_argument("No ITCH messages at or after start_ns");
+    auto schedule = prepare(frames, start_ns, speed, multicast, drop_every, &market);
+    run.initial_messages = schedule.initial_messages;
+    run.timed_messages = schedule.timed_messages;
+    run.first_ns = schedule.first_ns;
+    run.last_ns = schedule.last_ns;
+    const auto& due = schedule.due;
+    auto timed = schedule.timed;
     run.latency_ns.resize(due.size());
     if (multicast) {
         Session stream(run.initial_messages + 1, test_session, recovery, 3000);
         std::size_t i = 0;
-        const auto timing = loopback(packets, [&](Bytes packet, Clock::time_point start) {
+        const auto timing = loopback(schedule.packets, [&](Bytes packet, Clock::time_point start) {
             const auto status = stream.ingest(packet, [&](Bytes payload) {
                 if (i >= run.timed_messages)
                     throw std::runtime_error("Unexpected extra loopback message");
@@ -271,7 +290,7 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
         if (i != run.timed_messages) throw std::runtime_error("Incomplete loopback replay");
         run.elapsed_ns = timing.elapsed_ns;
         run.batches = timing.batches;
-        run.packets = packets.size();
+        run.packets = schedule.packets.size();
         stream.report(run);
     } else {
         const auto start = Clock::now();
@@ -290,20 +309,11 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
     return run;
 }
 
-LossProbe probe_itch_loss(Bytes frames, std::uint64_t start_ns, std::size_t batch_size) {
-    std::vector<Batch> packets;
-    std::uint64_t first = 1;
-    while (!frames.empty()) {
-        const auto before = frames;
-        const auto message = itch::decode(itch::next_frame(frames));
-        if (message.timestamp_ns < start_ns) {
-            if (!packets.empty()) throw std::invalid_argument("Out-of-order ITCH window");
-            ++first;
-            continue;
-        }
-        const auto frame = before.first(before.size() - frames.size());
-        packets.push_back({mold::encode(test_session, first + packets.size(), 1, frame), 0});
-    }
+LossProbe probe_itch_loss(Bytes frames, std::uint64_t start_ns,
+                          std::size_t batch_size, std::uint32_t speed) {
+    const auto schedule = prepare(frames, start_ns, speed, true, 0, nullptr);
+    const auto first = schedule.initial_messages + 1;
+    const auto& packets = schedule.packets;
 
     // Count missing sequences, including a lost tail, without applying an
     // incomplete stream to the book. Reordering and duplicates are not losses.

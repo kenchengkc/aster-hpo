@@ -50,7 +50,7 @@ def test_requests_select_absolute_sequences_and_keep_last(tape):
 def test_loss_counts_unique_messages_and_all_datagrams(monkeypatch):
     row = dict(sent=12, received=9, duplicates=1, missing=3, send_ns=1000, batches=4)
     monkeypatch.setattr(udp.native._core, "_probe_itch_loss", lambda *_a, **_kw: row, raising=False)
-    manifest = {"start_ns": 100, "timed_messages": 12}
+    manifest = {"start_ns": 100, "timed_messages": 12, "loss_speed": 0}
     measured = udp._probe(None, manifest, 4)
     assert measured["loss_fraction"] == 0.25
     assert measured["packets_per_batch"] == 2.5
@@ -62,9 +62,11 @@ def test_loss_counts_unique_messages_and_all_datagrams(monkeypatch):
         udp._probe(None, manifest, 4)
 
 
-@pytest.mark.parametrize("options", [{"batch_size": 1}, {"drop_every": 1}, {"drop_every": 12}])
+@pytest.mark.parametrize(
+    "options", [{"batch_size": 1}, {"drop_every": 1}, {"drop_every": 12}, {"loss_speed": -1}]
+)
 def test_rejects_unpaired_or_gap_free_configuration(tape, tmp_path, options):
-    with pytest.raises(ValueError, match="batch_size|drop_every"):
+    with pytest.raises(ValueError, match="batch_size|drop_every|loss_speed"):
         udp.run(tape, tmp_path / "out", start_ns=100, **options)
     assert not (tmp_path / "out").exists()
 
@@ -138,3 +140,15 @@ def test_public_subscription_recovers_a_gap_at_end_of_session(tape):
     assert run["packets"] == run["batches"] == run["gaps"] == run["requests"] == 1
     assert run["ended"] and run["next_sequence"] == 16 and run["recovered"] == 15
     udp.verify(run["result"], udp.reference_itch(tape), capture=True)
+
+
+@pytest.mark.skipif(sys.platform not in ("linux", "darwin"), reason="requires IPv4 multicast")
+def test_loss_probe_keeps_original_arrival_deadlines(tape):
+    frames = bytearray(tape.read_bytes())
+    # The final X is due 40 ms after the first X. At 2x, sending must take at least 20 ms.
+    frames[-18:-12] = (40_000_000 + 100).to_bytes(6, "big")
+    run = udp.native._core._probe_itch_loss(
+        np.frombuffer(frames, dtype=np.uint8), start_ns=100, batch_size=1, speed=2
+    )
+    assert run["send_ns"] >= 20_000_000 and run["sent"] == 12
+    assert run["received"] + run["missing"] == run["sent"]

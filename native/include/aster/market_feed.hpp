@@ -67,7 +67,8 @@ struct LossProbe {
     std::int64_t send_ns = 0;
 };
 
-// Measure unthrottled delivery independently of book state and retransmission.
-LossProbe probe_itch_loss(itch::Bytes frames, std::uint64_t start_ns, std::size_t batch_size);
+// Send without receiver feedback. A nonzero speed preserves the scaled arrival schedule.
+LossProbe probe_itch_loss(itch::Bytes frames, std::uint64_t start_ns,
+                          std::size_t batch_size, std::uint32_t speed = 0);
 
 } // namespace aster::feed
