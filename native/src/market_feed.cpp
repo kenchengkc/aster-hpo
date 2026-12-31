@@ -4,6 +4,7 @@
 #include "aster/multicast.hpp"
 #include "aster/recovery.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <stdexcept>
 #include <unordered_map>
@@ -184,7 +185,7 @@ struct Schedule {
 
 // Prepare identical arrival times and MoldUDP64 frames for the book and loss
 // tests. The loss probe only needs the scheduled datagrams.
-Schedule prepare(Bytes frames, std::uint64_t start_ns, std::uint32_t speed, bool multicast,
+Schedule prepare(Bytes frames, std::uint64_t start_ns, std::uint32_t speed, bool single_packets,
                  std::size_t drop_every, Market* market) {
     Schedule run;
     while (!frames.empty()) {
@@ -205,7 +206,8 @@ Schedule prepare(Bytes frames, std::uint64_t start_ns, std::uint32_t speed, bool
         const auto offset = speed ? (m.timestamp_ns - run.first_ns) / speed : 0;
         if (speed && market) run.due.push_back(static_cast<std::int64_t>(offset));
         // Keep the final packet so every omission has a later sequence to expose it.
-        if (multicast && (!drop_every || (run.timed_messages + 1) % drop_every || frames.empty())) {
+        if (single_packets &&
+            (!drop_every || (run.timed_messages + 1) % drop_every || frames.empty())) {
             const auto frame = before.first(before.size() - frames.size());
             const auto seq = run.initial_messages + run.timed_messages + 1;
             run.packets.push_back({mold::encode(test_session, seq, 1, frame),
@@ -215,6 +217,38 @@ Schedule prepare(Bytes frames, std::uint64_t start_ns, std::uint32_t speed, bool
     }
     if (run.timed.empty()) throw std::invalid_argument("No ITCH messages at or after start_ns");
     return run;
+}
+
+void coalesce(Schedule& schedule, std::size_t max_messages, std::int64_t max_wait_ns,
+              Measurement& stats) {
+    constexpr std::size_t payload_limit = 1472 - mold::header_size;
+    auto frames = schedule.timed;
+    const auto& due = schedule.due;
+    for (std::size_t first = 0; first < due.size();) {
+        const auto before = frames;
+        itch::next_frame(frames);
+        auto release = due[first] + max_wait_ns;
+        auto end = first + 1;
+        while (end < due.size() && end - first < max_messages && due[end] <= release) {
+            auto after = frames;
+            itch::next_frame(after);
+            if (before.size() - after.size() > payload_limit) {
+                // Only this new arrival reveals that the pending packet is full.
+                release = due[end];
+                break;
+            }
+            frames = after;
+            ++end;
+        }
+        if (end - first == max_messages) release = due[end - 1];
+        const auto payload = before.first(before.size() - frames.size());
+        const auto seq = schedule.initial_messages + first + 1;
+        const auto count = static_cast<std::uint16_t>(end - first);
+        schedule.packets.push_back({mold::encode(test_session, seq, count, payload), release});
+        stats.max_hold_ns = std::max(stats.max_hold_ns, release - due[first]);
+        for (auto i = first; i < end; ++i) stats.total_hold_ns += release - due[i];
+        first = end;
+    }
 }
 
 std::int64_t elapsed(Clock::time_point start) {
@@ -259,13 +293,22 @@ Received receive_itch(const std::string& group, std::uint16_t port,
 
 Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t speed,
                          bool multicast, bool capture, std::size_t batch_size,
-                         std::size_t drop_every, const RecoveryServer& recovery) {
+                         std::size_t drop_every, const RecoveryServer& recovery,
+                         std::size_t max_messages, std::int64_t max_wait_ns) {
+    if (max_messages < 1 || max_messages > 32)
+        throw std::invalid_argument("max_messages must be in 1..32");
+    if (max_wait_ns < 0 || max_wait_ns > 1'000'000)
+        throw std::invalid_argument("max_wait_ns must be in 0..1000000");
+    if ((max_messages != 1 || max_wait_ns) && (!multicast || !speed || drop_every || recovery))
+        throw std::invalid_argument("Packet grouping requires paced multicast without loss or recovery");
     if (!multicast && (drop_every || recovery || batch_size != 1))
         throw std::invalid_argument("UDP options require multicast");
     if (drop_every == 1) throw std::invalid_argument("Drop interval must be at least two");
     Market market(capture);
     Measurement run;
-    auto schedule = prepare(frames, start_ns, speed, multicast, drop_every, &market);
+    auto schedule = prepare(frames, start_ns, speed, multicast && max_messages == 1,
+                            drop_every, &market);
+    if (max_messages > 1) coalesce(schedule, max_messages, max_wait_ns, run);
     run.initial_messages = schedule.initial_messages;
     run.timed_messages = schedule.timed_messages;
     run.first_ns = schedule.first_ns;
@@ -278,11 +321,13 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
         std::size_t i = 0;
         const auto timing = loopback(schedule.packets, [&](Bytes packet, Clock::time_point start) {
             const auto status = stream.ingest(packet, [&](Bytes payload) {
-                if (i >= run.timed_messages)
-                    throw std::runtime_error("Unexpected extra loopback message");
-                market.apply_frames(payload);
-                if (speed) run.latency_ns[i] = elapsed(start) - due[i];
-                ++i;
+                while (!payload.empty()) {
+                    if (i >= run.timed_messages)
+                        throw std::runtime_error("Unexpected extra loopback message");
+                    market.apply(itch::decode(itch::next_frame(payload)));
+                    if (speed) run.latency_ns[i] = elapsed(start) - due[i];
+                    ++i;
+                }
             });
             if (status != mold::Status::data || stream.next() != run.initial_messages + i + 1)
                 throw std::runtime_error("Unexpected loopback packet");

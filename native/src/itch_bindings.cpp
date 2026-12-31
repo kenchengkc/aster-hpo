@@ -72,12 +72,13 @@ nb::dict receive(const std::string& group, std::uint16_t port, const std::string
 
 nb::dict measure(Tape data, std::uint64_t start_ns, std::uint32_t speed, bool multicast,
                  bool capture, std::size_t batch_size, std::size_t drop_every,
-                 const feed::RecoveryServer& recovery) {
+                 const feed::RecoveryServer& recovery, std::size_t max_messages,
+                 std::int64_t max_wait_ns) {
     feed::Measurement run;
     {
         nb::gil_scoped_release release;
         run = feed::measure_itch({data.data(), data.size()}, start_ns, speed, multicast, capture,
-                                 batch_size, drop_every, recovery);
+                                 batch_size, drop_every, recovery, max_messages, max_wait_ns);
     }
     auto out = stats(run);
     out["result"] = output(std::move(run.result), capture);
@@ -86,6 +87,8 @@ nb::dict measure(Tape data, std::uint64_t start_ns, std::uint32_t speed, bool mu
     out["first_ns"] = run.first_ns;
     out["last_ns"] = run.last_ns;
     out["elapsed_ns"] = run.elapsed_ns;
+    out["max_hold_ns"] = run.max_hold_ns;
+    out["total_hold_ns"] = run.total_hold_ns;
     out["latency_ns"] = python::array(std::move(run.latency_ns), 1);
     return out;
 }
@@ -116,5 +119,6 @@ void bind_itch(nb::module_& module) {
                nb::arg("batch_size"), nb::arg("speed") = 0);
     module.def("_measure_itch", &measure, nb::arg("data").noconvert(), nb::arg("start_ns"),
                nb::arg("speed"), nb::arg("multicast"), nb::arg("capture"),
-               nb::arg("batch_size") = 1, nb::arg("drop_every") = 0, nb::arg("recovery") = nb::none());
+               nb::arg("batch_size") = 1, nb::arg("drop_every") = 0, nb::arg("recovery") = nb::none(),
+               nb::arg("max_messages") = 1, nb::arg("max_wait_ns") = 0);
 }

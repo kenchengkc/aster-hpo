@@ -89,6 +89,27 @@ void verify(const feed::MarketResult& result) {
           "Incorrect quote replay");
 }
 
+void invalid_packet_settings(const Buffer& tape) {
+    const auto reject = [&](std::size_t count, std::int64_t wait, bool multicast = true,
+                            std::uint32_t speed = 1, std::size_t drop = 0,
+                            const feed::RecoveryServer& recovery = std::nullopt) {
+        try {
+            feed::measure_itch(tape, 8, speed, multicast, false, 1, drop, recovery, count, wait);
+        } catch (const std::invalid_argument&) {
+            return;
+        }
+        throw std::runtime_error("Accepted invalid packet settings");
+    };
+    reject(0, 0);
+    reject(33, 0);
+    reject(2, -1);
+    reject(2, 1'000'001);
+    reject(2, 0, false);
+    reject(2, 1, true, 0);
+    reject(2, 1, true, 1, 2);
+    reject(2, 1, true, 1, 0, std::pair{"127.0.0.1", 1234});
+}
+
 #if defined(__linux__) || defined(__APPLE__)
 constexpr auto group = "239.255.42.97";
 constexpr auto local = "127.0.0.1";
@@ -142,6 +163,44 @@ void subscription(const Buffer& tape) {
     }
     throw std::runtime_error("Missing sequence gap");
 }
+
+void packet_timing(const Buffer& tape) {
+    const auto check_plan = [&](std::uint32_t speed, std::size_t count, std::int64_t wait,
+                                std::size_t packets, std::int64_t maximum, std::int64_t total) {
+        const auto run = feed::measure_itch(tape, 4, speed, true, true, 1, 0, std::nullopt,
+                                            count, wait);
+        verify(run.result);
+        check(run.initial_messages == 3 && run.timed_messages == 7 && run.latency_ns.size() == 7,
+              "Packetization changed the measured message window");
+        check(run.packets == packets && run.batches == packets && run.max_hold_ns == maximum &&
+              run.total_hold_ns == total, "Incorrect packet schedule");
+    };
+    check_plan(1, 1, 0, 7, 0, 0);
+    // Counts of three release at 2 and 5 ns. The last frame waits for its timer at 16 ns.
+    check_plan(1, 3, 10, 3, 10, 16);
+    // Frames due exactly on the 2 ns deadline belong to the pending packet.
+    check_plan(1, 8, 2, 3, 2, 8);
+    // The scaled arrivals are 0, 0, 1, 1, 2, 2, 3 ns. A zero timer groups only ties.
+    check_plan(2, 8, 0, 4, 0, 0);
+    check_plan(2, 8, 1, 2, 1, 4);
+
+    // A 1500-byte IPv4 datagram fits 27 length-prefixed 50-byte imbalance messages.
+    Buffer large(32 * 52);
+    for (std::size_t i = 0; i < 32; ++i) {
+        large[i * 52 + 1] = 50;
+        large[i * 52 + 2] = 'I';
+        large[i * 52 + 12] = static_cast<std::uint8_t>(i);
+    }
+    const auto run = feed::measure_itch(large, 0, 1, true, false, 1, 0, std::nullopt, 32, 1'000'000);
+    // Frame 28 forces release of the first 27 at 27 ns. The last five wait for their timer.
+    check(run.packets == 2 && run.timed_messages == 32 && run.latency_ns.size() == 32 &&
+          run.max_hold_ns == 1'000'000 && run.total_hold_ns == 378 + 5'000'000 - 10,
+          "Incorrect release at the UDP payload limit");
+    for (std::int64_t i = 0; i < 32; ++i) {
+        const auto release = i < 27 ? 27 : 1'000'027;
+        check(run.latency_ns[i] + i >= release, "Message completed before scheduled release");
+    }
+}
 #endif
 } // namespace
 
@@ -149,6 +208,7 @@ int main() {
     try {
         const auto tape = history();
         verify(feed::replay_history(tape));
+        invalid_packet_settings(tape);
         const auto timed = feed::measure_itch(tape, 8, 1, false, true);
         check(timed.initial_messages == 7 && timed.timed_messages == 3 && timed.first_ns == 8 &&
               timed.last_ns == 10 && timed.latency_ns.size() == 3, "Incorrect replay boundary");
@@ -156,6 +216,7 @@ int main() {
 #if defined(__linux__) || defined(__APPLE__)
         subscription(tape);
         verify(feed::measure_itch(tape, 8, 1, true, true).result);
+        packet_timing(tape);
 #else
         return 77;
 #endif

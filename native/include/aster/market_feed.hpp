@@ -55,12 +55,15 @@ struct Measurement : UdpStats {
     std::uint64_t initial_messages = 0, timed_messages = 0;
     std::uint64_t first_ns = 0, last_ns = 0;
     std::int64_t elapsed_ns = 0;
+    // Scheduled packet release minus each message's original scaled arrival.
+    std::int64_t max_hold_ns = 0, total_hold_ns = 0;
     std::vector<std::int64_t> latency_ns;
 };
 
 Measurement measure_itch(itch::Bytes frames, std::uint64_t start_ns, std::uint32_t speed,
                          bool multicast, bool capture, std::size_t batch_size = 1,
-                         std::size_t drop_every = 0, const RecoveryServer& recovery = std::nullopt);
+                         std::size_t drop_every = 0, const RecoveryServer& recovery = std::nullopt,
+                         std::size_t max_messages = 1, std::int64_t max_wait_ns = 0);
 
 struct LossProbe {
     std::size_t sent = 0, received = 0, duplicates = 0, batches = 0;
