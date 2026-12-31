@@ -1,12 +1,12 @@
 # CUDA neural hedging and hyperparameter search
 
-To retain an owned CUDA process across multiple searches and audits, use the
-[worker-pool API](WORKER_POOLS.md). The
-[repeated-workflow benchmark package](PERSISTENT_BENCHMARK.md) includes equally
-persistent CPU controls and the already persistent direct GPU path. Its performance
-study has not run because the instance was paused.
+Use a [worker pool](WORKER_POOLS.md) to keep a CUDA process alive across
+searches and audits. In the [three-search study](evidence/persistent-2026-12-31/README.md),
+sharing one CUDA worker was 2.20× faster on small batches and 1.33× faster
+on large batches than starting a new worker for each search. Direct calls in
+one process already reuse the CUDA context and had lower median times.
 
-On the current A100, combining training operations into fewer kernels reduces
+In the earlier single-search A100 study, combining training operations into fewer kernels reduces
 the small search-plus-audit workflow from 4.62s to 0.92s and the larger one from
 5.26s to 3.60s. Median paired improvements over preserved eager CUDA are 4.96×
 and 1.46×. Four CPU workers still favor the small workload; including interpreter

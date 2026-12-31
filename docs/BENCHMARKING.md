@@ -11,7 +11,7 @@ this checkout.
 | When does pruning remove the optimum? | [Synthetic diagnostics](#synthetic-allocation-diagnostics) |
 | When does CUDA beat four CPU workers? | `python -m benchmarks.workflow_report` reads [saved records](evidence/cuda-launch-2026-11-04/README.md) with the standard library. [Run on a GPU](CUDA_WORKFLOW.md#full-workflow-benchmark) |
 | Does reusing arrays or switching to C++ help? | [CPU training and gradient timings](evidence/cpu-training-2026-11-28/README.md) · [Native accounting](NATIVE.md) |
-| What does process reuse save? | [Repeated-search protocol](PERSISTENT_BENCHMARK.md) (measurements pending) |
+| What does process reuse save? | [C++ and CUDA results](evidence/persistent-2026-12-31/README.md) · [Run the comparison](PERSISTENT_BENCHMARK.md) |
 
 The CPU training, CUDA and worker-pool benchmarks share
 [record validation](../benchmarks/workflow_records.py). Each run locks its

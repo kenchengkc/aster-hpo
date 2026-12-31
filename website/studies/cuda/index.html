@@ -196,6 +196,61 @@
         </div>
       </section>
 
+      <section aria-labelledby="reuse-title" id="worker-reuse">
+        <div class="wrap">
+          <h2 id="reuse-title">What changes when workers stay alive?</h2>
+          <p>
+            In December we ran three searches in a row on another A100 PCIe 40 GB host.
+            Each search had its own winner audit. Keeping one CUDA worker alive was
+            2.20× faster on small batches and 1.33× faster on large batches than starting
+            a new GPU worker for every search.
+          </p>
+          <div aria-label="Repeated search times" class="table" role="region" tabindex="0">
+            <table>
+              <caption>
+                Median seconds for all three searches and audits, including worker shutdown.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Training / evaluation paths</th>
+                  <th scope="col">C++, 4 shared workers</th>
+                  <th scope="col">CUDA, new worker each time</th>
+                  <th scope="col">CUDA, 1 shared worker</th>
+                  <th scope="col">CUDA, direct calls</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">128 / 2,048</th>
+                  <td>1.159</td>
+                  <td>4.136</td>
+                  <td>1.904</td>
+                  <td>1.473</td>
+                </tr>
+                <tr>
+                  <th scope="row">4,096 / 32,768</th>
+                  <td>16.005</td>
+                  <td>9.650</td>
+                  <td>7.302</td>
+                  <td>6.655</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Four shared C++ workers finished first on small batches. On large batches,
+            direct CUDA calls had the lowest median time. They keep the GPU context in
+            the calling process and avoid sending work to a separate worker.
+          </p>
+          <p class="fine">
+            Speedups are medians of three per-seed ratios. All 13 variants chose the same
+            settings in all 18 matched cases.
+            <a href="/evidence/persistent-benchmark.txt">Timing report</a> ·
+            <a href="https://github.com/kenchengkc/aster-hpo/tree/main/docs/evidence/persistent-2026-12-31">Records and replay instructions</a>
+          </p>
+        </div>
+      </section>
+
       <section aria-labelledby="run-title" id="run">
         <div class="wrap">
           <h2 id="run-title">Run the CUDA backend</h2>
@@ -225,7 +280,7 @@ python -m examples.hedging --backend cuda --workers 1 \
             <li><a href="https://github.com/kenchengkc/aster-hpo/blob/main/docs/evidence/cuda-launch-2026-11-04/README.md">Raw records and checksums</a></li>
           </ul>
           <p class="fine" style="margin-top: 16px">
-            The study ran at commit <code>0d2e12b</code>, before Aster could reuse worker processes
+            The November study ran at commit <code>0d2e12b</code>, before Aster could reuse worker processes
             between searches.
           </p>
         </div>

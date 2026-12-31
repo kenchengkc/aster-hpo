@@ -156,8 +156,8 @@
             </dd>
             <dt>Reusable workers</dt>
             <dd>
-              One process pool can serve several searches and audits. How much time that saves has
-              not been measured yet.
+              A pool can serve multiple searches and audits. Reusing the same GPU worker keeps
+              its CUDA context and compiled kernels available between searches.
             </dd>
           </dl>
         </div>
@@ -211,17 +211,17 @@
               <a href="/studies/cuda/">the CUDA backend</a>. Each has saved records and a stated
               timing scope.
             </dd>
-            <dt>Built, not timed</dt>
+            <dt>Worker reuse</dt>
             <dd>
-              Reusable workers. Tests cover reuse, changed inputs, cancellation and recovery, but
-              the comparison with direct calls and fresh pools has not run, so no speedup is
-              claimed. <a href="/evidence/worker-pools.txt">Worker pool API</a>,
-              <a href="/evidence/persistent-benchmark.txt">planned protocol</a>
+              The <a href="/studies/cuda/#worker-reuse">three-search comparison</a> measures
+              startup, later searches and shutdown for C++, NumPy and CUDA.
+              <a href="/evidence/worker-pools.txt">Worker pool API</a> ·
+              <a href="/evidence/persistent-benchmark.txt">Timing report</a>
             </dd>
             <dt>Next</dt>
             <dd>
-              Time repeated searches, try harder market models and larger GPU batches, and compare
-              with complete external tuning libraries.
+              Test longer series of searches, harder market models and larger GPU batches,
+              and compare with other tuning libraries.
               <a href="https://github.com/kenchengkc/aster-hpo/blob/main/ROADMAP.md">Roadmap</a>
             </dd>
           </dl>

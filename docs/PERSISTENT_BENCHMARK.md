@@ -1,9 +1,8 @@
 # A100 benchmark for repeated hedging searches
 
-**The performance study is pending.** The previous A100 session passed 94
-integration tests and skipped two CPU-only checks. Those tests covered CUDA
-worker reuse, audits, cancellation, and resume. Only the test summary was saved.
-The instance was paused before the timing runs.
+The [December 2026 results](evidence/persistent-2026-12-31/README.md) compare
+NumPy, C++ and CUDA on one A100 host. The saved records let you check every
+timing and winner locally without renting a GPU.
 
 ## Run the A100 study
 
@@ -11,10 +10,10 @@ Use one full NVIDIA A100 with at least four available CPU cores. Eight or more
 vCPUs leave room for the coordinator and operating system. Choose a CUDA 13
 development image with a C++20 compiler, Python 3.11 or 3.12, matching Python
 development headers, and venv support.
-Allow 90 minutes for setup, testing, the comparison, and downloading the records.
-This is a planning estimate based on the earlier runs. The new C++ code calls the
-standard math library on Linux and Apple Accelerate on macOS, so the Mac timings
-do not predict its speed on the rented host.
+The timed study took 20 minutes on the December host. Allow extra time for
+installation, tests and downloading the records. If you transfer a source
+archive, include `docs/evidence/cpu-training-2026-11-28/`. Two validation
+tests read the archived CPU results.
 
 From the repository root or extracted source bundle, run these commands on the
 GPU host. The launcher writes into a new directory and keeps partial results if a
@@ -63,7 +62,7 @@ Training uses 64 epochs and 12 trading intervals.
 | Original | 128 | 2,048 |
 | Larger | 4,096 | 32,768 |
 
-| Trainer | Direct call | New pool for each search and audit | Pool shared across three searches and audits |
+| Trainer | Direct call | New pool per search and audit pair | Pool shared across three searches and audits |
 | --- | ---: | ---: | ---: |
 | NumPy | 1 | 1 or 4 | 1 or 4 |
 | C++ | 1 | 1 or 4 | 1 or 4 |

@@ -18,8 +18,9 @@ questions guide future experiments and runtime work.
 
 ## Runtime and hardware
 
-- Measure [worker reuse](docs/PERSISTENT_BENCHMARK.md) on CPU and GPU.
-  Separate startup savings from steady-state execution.
+- Extend the [three-search comparison](docs/evidence/persistent-2026-12-31/README.md)
+  to longer series. Measure when lower CUDA latency offsets the cost of starting
+  a GPU worker on small batches.
 - Profile larger batches before extending [CUDA fusion](docs/CUDA_WORKFLOW.md).
   Check numerical agreement and total search and audit time on more hardware.
 - Account for CPU time outside the objective and for interrupted attempts

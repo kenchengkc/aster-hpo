@@ -1,81 +1,92 @@
-# Repeated HPO benchmark package
+Repeated complete hedging HPO workflows
+78 sequences, 234 workflows, 4446 evaluations
+Median seconds. Later is the median of runs 2 and 3 within each sequence.
+Sequence includes shutdown. Process also includes interpreter startup and exit.
 
-Status: the rented instance was paused before the repeated-run performance study.
-No persistent-worker speedup is reported. Before the pause, the working snapshot
-passed 94 integration tests on the A100, with two CPU-only checks skipped, including
-actual CUDA child reuse, objective rebinding, audits, cancellation and resume. Its
-passing summary was captured in the session; the detailed remote log was not
-copied locally. Final packaged GPU validation should be rerun on the next host.
+tiny                           First     Later   Sequence    Process
+direct-numpy-w1                0.990     0.890      2.787      2.894
+direct-cuda-w1                 1.044     0.207      1.473      1.764
+fresh_pool-numpy-w1            1.180     1.110      3.415      3.527
+fresh_pool-cuda-w1             1.430     1.355      4.136      4.239
+fresh_pool-numpy-w4            0.647     0.582      1.840      1.946
+reused_pool-numpy-w1           1.119     0.906      2.975      3.071
+reused_pool-cuda-w1            1.197     0.246      1.904      2.009
+reused_pool-numpy-w4           0.640     0.412      1.509      1.622
+direct-native-w1               0.712     0.614      1.963      2.059
+fresh_pool-native-w1           0.851     0.790      2.448      2.542
+fresh_pool-native-w4           0.528     0.465      1.472      1.581
+reused_pool-native-w1          0.813     0.646      2.174      2.271
+reused_pool-native-w4          0.501     0.307      1.159      1.264
+Paired time ratio (left / right) and searches choosing the same winner
+direct-numpy-w1 / direct-cuda-w1  later 4.112x  sequence 1.783x  winners 9/9
+direct-numpy-w1 / fresh_pool-numpy-w1  later 0.809x  sequence 0.816x  winners 9/9
+direct-numpy-w1 / fresh_pool-cuda-w1  later 0.667x  sequence 0.674x  winners 9/9
+direct-numpy-w1 / fresh_pool-numpy-w4  later 1.467x  sequence 1.484x  winners 9/9
+direct-numpy-w1 / reused_pool-numpy-w1  later 0.982x  sequence 0.930x  winners 9/9
+direct-numpy-w1 / reused_pool-cuda-w1  later 3.276x  sequence 1.291x  winners 9/9
+direct-numpy-w1 / reused_pool-numpy-w4  later 2.152x  sequence 1.846x  winners 9/9
+direct-numpy-w1 / direct-native-w1  later 1.537x  sequence 1.493x  winners 9/9
+direct-numpy-w1 / fresh_pool-native-w1  later 1.126x  sequence 1.139x  winners 9/9
+direct-numpy-w1 / fresh_pool-native-w4  later 1.898x  sequence 1.871x  winners 9/9
+direct-numpy-w1 / reused_pool-native-w1  later 1.431x  sequence 1.295x  winners 9/9
+direct-numpy-w1 / reused_pool-native-w4  later 2.883x  sequence 2.404x  winners 9/9
+fresh_pool-numpy-w1 / fresh_pool-cuda-w1  later 0.829x  sequence 0.826x  winners 9/9
+fresh_pool-numpy-w4 / fresh_pool-cuda-w1  later 0.430x  sequence 0.447x  winners 9/9
+reused_pool-numpy-w1 / reused_pool-cuda-w1  later 3.320x  sequence 1.407x  winners 9/9
+reused_pool-numpy-w4 / reused_pool-cuda-w1  later 1.681x  sequence 0.781x  winners 9/9
+direct-native-w1 / direct-cuda-w1  later 2.885x  sequence 1.194x  winners 9/9
+fresh_pool-native-w1 / fresh_pool-cuda-w1  later 0.592x  sequence 0.592x  winners 9/9
+fresh_pool-native-w4 / fresh_pool-cuda-w1  later 0.343x  sequence 0.359x  winners 9/9
+reused_pool-native-w1 / reused_pool-cuda-w1  later 2.289x  sequence 0.997x  winners 9/9
+reused_pool-native-w4 / reused_pool-cuda-w1  later 1.241x  sequence 0.592x  winners 9/9
+fresh_pool-numpy-w1 / reused_pool-numpy-w1  later 1.219x  sequence 1.139x  winners 9/9
+fresh_pool-cuda-w1 / reused_pool-cuda-w1  later 5.427x  sequence 2.195x  winners 9/9
+direct-cuda-w1 / reused_pool-cuda-w1  later 0.808x  sequence 0.724x  winners 9/9
+fresh_pool-numpy-w4 / reused_pool-numpy-w4  later 1.427x  sequence 1.237x  winners 9/9
+fresh_pool-native-w1 / reused_pool-native-w1  later 1.232x  sequence 1.157x  winners 9/9
+direct-native-w1 / reused_pool-native-w1  later 0.931x  sequence 0.901x  winners 9/9
+fresh_pool-native-w4 / reused_pool-native-w4  later 1.519x  sequence 1.285x  winners 9/9
 
-## Run on a compatible CUDA development host
-
-Extract the source bundle and enter its project directory, then:
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[dev,benchmark,cuda13]'
-.venv/bin/python -m pytest tests/test_worker_pool.py tests/test_hedging.py \
-  tests/test_hedging_cuda.py tests/test_cuda_fused.py tests/test_study.py \
-  tests/test_persistent_workflow.py -q
-.venv/bin/python -m benchmarks.persistent_workflow run \
-  --output results/repeated-workflows
-```
-
-Keep the validation log and use a fresh output directory. The CLI freezes source
-hashes, library/device identities, job order, and protocol before timing. A resumed
-or replacement instance may have different CPU/GPU resources and libraries; run
-all arms on that host instead of treating older host timings as paired controls.
-The earlier A100 used CUDA 13.2 and CuPy 14.2.0. Recorded dependency details remain
-in the existing evidence manifests.
-
-## Fixed comparison
-
-The package executes 48 fresh coordinator processes. Each runs three independent
-search-plus-audit workflows, giving 144 workflows and 2,736 expected evaluations.
-Each search has four candidates and four replications; each winner has three
-independent audits. All workflows use 64 epochs and 12 trading intervals.
-
-| Workload | Training paths | Evaluation paths |
-| --- | ---: | ---: |
-| Original | 128 | 2,048 |
-| Larger | 4,096 | 32,768 |
-
-For each workload, three sequence roots (41000, 42000, 43000) run eight variants:
-direct NumPy/one worker and direct CUDA/one worker; fresh pools for NumPy/one worker,
-CUDA/one worker and NumPy/four workers; reused pools for the same three settings.
-All audits request one worker, including from a pool with capacity four.
-
-The candidate pool is sampled once from each sequence root. Study seeds are root,
-root+1 and root+2, with new storage paths and fresh objective bindings. This holds
-the model-width mix fixed while requiring new training and audit simulations.
-The already persistent direct GPU path and equally persistent CPU pools are
-explicit controls.
-
-## Timing and quality interpretation
-
-The first workflow includes numerical imports and pool construction. Subsequent
-workflow latency includes search, journal writes, winner locking, independent
-audits, diagnostics and result writes. Fresh-pool latency also includes closing
-that pool. Reused-pool final shutdown is reported separately and included in full
-sequence and amortized cost. Parent process time includes interpreter startup and
-exit. Compare all three scopes; later-run latency alone omits lifecycle costs.
-
-There is no objective warmup before a sequence. Correctness checks and prior work
-may populate the ordinary shared compiler/disk cache; fresh processes do not mean
-empty JIT caches. First-versus-later times are descriptive. Lifecycle benefits are
-compared at matching positions and sequence roots against fresh-pool and direct
-controls. Each sequence contributes one median from its two later workflows;
-three outer sequences are the timing units, rather than six independent warm runs.
-
-The collector checks all seven matched financial metrics at `rtol=1e-6, atol=1e-8`,
-accepted observation counts, fresh journals, worker PIDs and per-process nonces,
-unique run leases, actual CPU/GPU execution, native thread settings, and bounded
-cleanup. It emits direct reused-CPU1/reused-CPU4 versus reused-GPU1 comparisons.
-Valid winner differences retain their own audit identities; missing fixed-budget
-search evidence still fails validation. No global environment or opaque profiling
-capture is needed.
-
-Archive the output directory before deleting the next instance. Source snapshots
-without `.git` have null Git metadata; map the recorded per-file hashes to the
-packaged commit to establish provenance. See the [worker-pool guide](WORKER_POOLS.md)
-and [design](superpowers/specs/2026-11-04-persistent-workers-design.md).
+scaled                         First     Later   Sequence    Process
+direct-numpy-w1               17.756    17.096     51.964     52.050
+direct-cuda-w1                 2.765     1.895      6.655      7.023
+fresh_pool-numpy-w1           17.949    17.943     53.861     53.979
+fresh_pool-cuda-w1             3.200     3.087      9.650      9.749
+fresh_pool-numpy-w4            8.722     8.524     25.786     25.894
+reused_pool-numpy-w1          18.268    17.012     52.330     52.436
+reused_pool-cuda-w1            2.943     1.928      7.302      7.399
+reused_pool-numpy-w4           8.746     8.069     24.764     24.863
+direct-native-w1              12.109    12.486     37.095     37.185
+fresh_pool-native-w1          12.805    12.704     38.698     38.795
+fresh_pool-native-w4           5.576     5.642     16.877     16.985
+reused_pool-native-w1         12.430    12.701     37.883     37.979
+reused_pool-native-w4          5.470     5.228     16.005     16.104
+Paired time ratio (left / right) and searches choosing the same winner
+direct-numpy-w1 / direct-cuda-w1  later 8.154x  sequence 7.456x  winners 9/9
+direct-numpy-w1 / fresh_pool-numpy-w1  later 0.953x  sequence 0.965x  winners 9/9
+direct-numpy-w1 / fresh_pool-cuda-w1  later 5.401x  sequence 5.385x  winners 9/9
+direct-numpy-w1 / fresh_pool-numpy-w4  later 1.908x  sequence 1.939x  winners 9/9
+direct-numpy-w1 / reused_pool-numpy-w1  later 1.008x  sequence 0.994x  winners 9/9
+direct-numpy-w1 / reused_pool-cuda-w1  later 8.868x  sequence 7.281x  winners 9/9
+direct-numpy-w1 / reused_pool-numpy-w4  later 2.050x  sequence 2.041x  winners 9/9
+direct-numpy-w1 / direct-native-w1  later 1.388x  sequence 1.417x  winners 9/9
+direct-numpy-w1 / fresh_pool-native-w1  later 1.381x  sequence 1.394x  winners 9/9
+direct-numpy-w1 / fresh_pool-native-w4  later 3.059x  sequence 3.065x  winners 9/9
+direct-numpy-w1 / reused_pool-native-w1  later 1.384x  sequence 1.397x  winners 9/9
+direct-numpy-w1 / reused_pool-native-w4  later 3.134x  sequence 3.132x  winners 9/9
+fresh_pool-numpy-w1 / fresh_pool-cuda-w1  later 5.561x  sequence 5.582x  winners 9/9
+fresh_pool-numpy-w4 / fresh_pool-cuda-w1  later 2.829x  sequence 2.758x  winners 9/9
+reused_pool-numpy-w1 / reused_pool-cuda-w1  later 8.824x  sequence 7.323x  winners 9/9
+reused_pool-numpy-w4 / reused_pool-cuda-w1  later 4.168x  sequence 3.345x  winners 9/9
+direct-native-w1 / direct-cuda-w1  later 5.955x  sequence 5.323x  winners 9/9
+fresh_pool-native-w1 / fresh_pool-cuda-w1  later 3.912x  sequence 3.937x  winners 9/9
+fresh_pool-native-w4 / fresh_pool-cuda-w1  later 1.810x  sequence 1.757x  winners 9/9
+reused_pool-native-w1 / reused_pool-cuda-w1  later 6.589x  sequence 5.212x  winners 9/9
+reused_pool-native-w4 / reused_pool-cuda-w1  later 2.698x  sequence 2.192x  winners 9/9
+fresh_pool-numpy-w1 / reused_pool-numpy-w1  later 1.055x  sequence 1.029x  winners 9/9
+fresh_pool-cuda-w1 / reused_pool-cuda-w1  later 1.601x  sequence 1.327x  winners 9/9
+direct-cuda-w1 / reused_pool-cuda-w1  later 0.972x  sequence 0.911x  winners 9/9
+fresh_pool-numpy-w4 / reused_pool-numpy-w4  later 1.068x  sequence 1.041x  winners 9/9
+fresh_pool-native-w1 / reused_pool-native-w1  later 1.003x  sequence 1.022x  winners 9/9
+direct-native-w1 / reused_pool-native-w1  later 0.997x  sequence 0.986x  winners 9/9
+fresh_pool-native-w4 / reused_pool-native-w4  later 1.081x  sequence 1.051x  winners 9/9

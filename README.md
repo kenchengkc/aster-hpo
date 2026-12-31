@@ -101,6 +101,12 @@ On a different machine, an [Apple M5](docs/evidence/cpu-training-2026-11-28/READ
 one worker took 8.913 s on the larger workload with NumPy, 5.791 s with reused
 arrays and 2.873 s with C++.
 
+In a [separate A100 study](docs/evidence/persistent-2026-12-31/README.md),
+we kept workers running across three searches and their audits. Four C++
+workers finished the small workload 1.69× faster than one CUDA worker.
+CUDA finished the larger workload 2.19× faster. Both picked the same settings
+in all 18 matched cases.
+
 ## Train a neural hedge
 
 This compares fixed and racing budgets on four small networks that hedge a

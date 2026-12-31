@@ -1,5 +1,6 @@
 """Check the website's figures, numbers, links and example against the repository."""
 
+import gzip
 import json
 import re
 import statistics
@@ -188,6 +189,41 @@ def test_cpu_study_numbers(pages):
             f"{paths} {times} {ratio['median']:.2f}× "
             f"({ratio['minimum']:.2f} to {ratio['maximum']:.2f}×)" in text
         )
+
+
+def test_repeated_search_times_match_the_archive(pages):
+    from benchmarks.persistent_workflow import summarize
+
+    folder = "persistent-2026-12-31"
+    with gzip.open(EVIDENCE / folder / "records.json.gz", "rt") as handle:
+        records = json.load(handle)
+    protocol = read(f"{folder}/manifest.json")["protocol"]
+    summary = summarize(records, protocol)
+    assert summary == read(f"{folder}/summary.json")
+
+    text = pages["/studies/cuda/"].text
+    timings = {}
+    for record in records:
+        job = record["job"]
+        key = job["workload"], job["mode"], job["backend"], job["workers"]
+        timings.setdefault(key, []).append(record["timings"]["whole_sequence_seconds"])
+    columns = (
+        ("reused_pool", "native", 4),
+        ("fresh_pool", "cuda", 1),
+        ("reused_pool", "cuda", 1),
+        ("direct", "cuda", 1),
+    )
+    for workload, paths in (("tiny", "128 / 2,048"), ("scaled", "4,096 / 32,768")):
+        cells = [statistics.median(timings[workload, *column]) for column in columns]
+        assert paths + " " + " ".join(f"{seconds:.3f}" for seconds in cells) in text
+        (reuse,) = (
+            pair
+            for pair in summary["comparisons"]
+            if pair["workload"] == workload
+            and pair["reference"] == "fresh_pool-cuda-w1"
+            and pair["candidate"] == "reused_pool-cuda-w1"
+        )
+        assert f"{reuse['whole_sequence_speedup']['median']:.2f}× faster" in text
 
 
 def test_cuda_study_numbers(pages):
