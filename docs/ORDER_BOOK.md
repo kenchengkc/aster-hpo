@@ -23,13 +23,16 @@ import numpy as np
 from aster_hpo_native import replay_orders, replay
 from benchmarks.order_book import LIMIT, MARKET
 
-events = np.array([
-    # time, action, id, side, price, size
-    [0, LIMIT,  1,  1,  99, 10],
-    [0, LIMIT,  2, -1, 101,  3],
-    [0, LIMIT,  3, -1, 101,  4],
-    [1, MARKET, 4,  1,   0,  5],
-], dtype=np.int64)
+events = np.array(
+    [
+        # time, action, id, side, price, size
+        [0, LIMIT, 1, 1, 99, 10],
+        [0, LIMIT, 2, -1, 101, 3],
+        [0, LIMIT, 3, -1, 101, 4],
+        [1, MARKET, 4, 1, 0, 5],
+    ],
+    dtype=np.int64,
+)
 
 book = replay_orders(events, price_index="tree", order_layout="aos")
 assert book["fills"].tolist() == [[3, 2, 4, 101, 3], [3, 3, 4, 101, 2]]
