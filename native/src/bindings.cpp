@@ -10,7 +10,10 @@ using Input = nb::ndarray<nb::numpy, const double, nb::ndim<2>, nb::c_contig, nb
 using Output = nb::ndarray<nb::numpy, double, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
 using VectorInput = nb::ndarray<nb::numpy, const double, nb::ndim<1>, nb::c_contig, nb::device::cpu>;
 
+void bind_order_book(nb::module_& module);
+
 NB_MODULE(_core, module) {
+    bind_order_book(module);
     module.attr("__version__") = ASTER_NATIVE_VERSION;
     module.def("build_info", [] {
         nb::dict result;

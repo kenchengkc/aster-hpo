@@ -17,6 +17,7 @@ __all__ = [
     "hedge_pnl",
     "hedge_pnl_into",
     "replay",
+    "replay_orders",
 ]
 
 
@@ -123,3 +124,18 @@ def replay(quotes, *, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate
     return _core._replay(
         quotes, int(threshold_ticks), int(delay_ns), int(slippage_ticks), float(cost_rate)
     )
+
+
+def replay_orders(events, *, price_index="tree", order_layout="aos"):
+    """Match int64 (time_ns, action, id, side, price_ticks, quantity) rows in order.
+
+    Actions 1, 2, 3 and 4 submit a limit, submit a market order, cancel and modify.
+    The input may be memory-mapped. Keep it stable until the call returns.
+    """
+    if not isinstance(events, np.ndarray) or events.dtype != np.int64:
+        raise TypeError("events must be a NumPy int64 array")
+    if events.ndim != 2 or events.shape[1] != 6 or not len(events):
+        raise ValueError("events must have shape (n, 6) with at least one row")
+    if not events.flags.aligned or not events.flags.c_contiguous:
+        raise ValueError("events must be aligned and C-contiguous")
+    return _core._replay_orders(events, price_index, order_layout)
