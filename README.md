@@ -149,6 +149,21 @@ with a pool of 2,048 orders. All three stored each order in one record.
 The ladder needs a known price range and uses memory for every tick in it.
 [Setup time, CPU counters and all 12 configurations](docs/evidence/order-book-pools-2026-12-31/README.md)
 
+## Replay multiple instruments
+
+The [multi-instrument engine](docs/INSTRUMENTS.md) keeps each instrument on
+one worker and gives each worker a lock-free queue. It can also run all
+books on the calling thread. Linux users can pin each thread to a CPU.
+
+```bash
+python -m benchmarks.instrument_bench --output results/instruments
+```
+
+Across eight synthetic instruments on an Apple M5, two workers raised tree
+throughput from 6.18 to 8.92 million events per second. The single-threaded
+loop had lower 99th-percentile latency at two million arrivals per second.
+[Throughput, tail latency and CPU pinning](docs/evidence/instruments-2026-12-31/README.md)
+
 ## Train a neural hedge
 
 This compares fixed and racing budgets on four small networks that hedge a

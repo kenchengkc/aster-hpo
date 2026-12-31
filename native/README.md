@@ -56,6 +56,14 @@ For a known range of ticks, use `price_index="dense"` and pass an inclusive
 `price_range=(low, high)`. The [order book guide](../docs/ORDER_BOOK.md)
 covers partial fills, storage limits and CPU counters.
 
+## Multiple instruments
+
+`replay_instruments(events, instruments=8, workers=4)` reads an instrument ID
+followed by the six order fields. Each worker processes its instruments in
+input order. The default of zero workers keeps execution on the caller's
+thread. See the [replay guide](../docs/INSTRUMENTS.md) for Linux CPU
+affinity and the throughput and tail latency benchmark.
+
 ## Quote replay
 
 `replay(quotes, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate=0.0)`

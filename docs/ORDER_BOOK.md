@@ -4,6 +4,10 @@ The C++20 order book matches orders for one instrument. At each price, the
 oldest order trades first. Each fill records the price of the order already
 waiting in the book. Prices and quantities use integers.
 
+To replay orders for several instruments, add an instrument ID to each row.
+The [multi-instrument guide](INSTRUMENTS.md) covers order routing, CPU
+placement and latency under load.
+
 ## Try a partial fill
 
 Run these commands from the repository root with Python 3.11 or newer and a

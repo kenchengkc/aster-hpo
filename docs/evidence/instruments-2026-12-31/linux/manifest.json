@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "instruments": 8,
+  "levels_per_side": 1024,
+  "events_per_instrument": 32768,
+  "events_per_pass": 262144,
+  "initial_orders": 16384,
+  "tape_sha256": "d4de1d9764c94f93b85a12531eabb6e402e4551a3d9a72558153cfec514933ba",
+  "seed": 17,
+  "repeats": 8,
+  "profiles": {
+    "tree": {
+      "pool_capacity": 0,
+      "price_range": null
+    },
+    "dense": {
+      "pool_capacity": 2048,
+      "price_range": [
+        95906,
+        104094
+      ]
+    }
+  },
+  "order_layout": "aos",
+  "workers": [
+    0,
+    1,
+    2,
+    4
+  ],
+  "queue_capacity": 1024,
+  "cpus": [],
+  "schedules": [
+    {
+      "rate": 0,
+      "burst": 1
+    },
+    {
+      "rate": 2000000,
+      "burst": 1
+    },
+    {
+      "rate": 2000000,
+      "burst": 32
+    },
+    {
+      "rate": 15000000,
+      "burst": 1
+    }
+  ],
+  "native": {
+    "compiler": "13.3.0",
+    "build_type": "Release",
+    "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/affinity.hpp,include/aster/cpu_counters.hpp,include/aster/instruments.hpp,include/aster/order_book.hpp,include/aster/replay.hpp,include/aster/spsc_queue.hpp,include/aster/training.hpp,src/accounting.cpp,src/affinity.cpp,src/bindings.cpp,src/cpu_counters.cpp,src/instruments.cpp,src/order_bindings.cpp,src/order_book.cpp,src/replay.cpp,src/training.cpp",
+    "source_sha256": "c7aedb58df4f1f00f48665161c36db8afa11e5674c600d8a6ca23939ab6855f1",
+    "precision": "float64",
+    "fp_contract": "off",
+    "training_math": "C++ standard library"
+  },
+  "environment": {
+    "revision": null,
+    "dirty": null,
+    "python": "3.12.3",
+    "platform": "Linux-6.8.0-117-generic-aarch64-with-glibc2.39",
+    "machine": "aarch64",
+    "cpu_count": 6,
+    "cpu_model": "aarch64",
+    "dependencies": {
+      "numpy": "2.6.0"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    }
+  }
+}

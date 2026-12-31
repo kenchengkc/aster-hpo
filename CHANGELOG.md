@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Replay [several instruments](docs/INSTRUMENTS.md) inline or with a
+  lock-free queue per worker. Linux callers can pin each thread to a CPU.
+  The benchmark measures throughput and latency from scheduled arrival.
+
 - Add a [C++ limit order book](docs/ORDER_BOOK.md) with partial fills,
   cancellations and order changes. The replay benchmark compares a tree,
   sorted vector and dense price ladder with two order layouts and optional
