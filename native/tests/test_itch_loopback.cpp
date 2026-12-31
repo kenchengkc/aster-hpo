@@ -36,7 +36,7 @@ void exchange(std::int64_t spacing) {
         last = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
         if (last < packet.due_ns) throw std::runtime_error("Early multicast arrival");
     });
-    if (next != packets.size() || elapsed < last)
+    if (next != packets.size() || elapsed.elapsed_ns < last || elapsed.batches != packets.size())
         throw std::runtime_error("Incomplete loopback timing");
 }
 

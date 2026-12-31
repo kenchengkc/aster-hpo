@@ -87,6 +87,10 @@ def measure(data, manifest, transport, speed, *, capture):
         multicast=transport == "multicast",
         capture=capture,
     )
+    return summarize_measurement(run, manifest, transport, speed)
+
+
+def summarize_measurement(run, manifest, transport, speed):
     for key in ("initial_messages", "timed_messages", "first_ns", "last_ns"):
         if run[key] != manifest[key]:
             raise ValueError(f"{transport} disagrees with the input on {key}")

@@ -2,7 +2,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
+#include <stdexcept>
 #include <string>
 
 namespace aster::feed {
@@ -18,16 +20,31 @@ protected:
 };
 } // namespace detail
 
+class ReceiveTimeout : public std::runtime_error {
+public:
+    ReceiveTimeout() : std::runtime_error("Multicast receive timed out") {}
+};
+
 class MulticastReceiver : private detail::UdpSocket {
 public:
+    using Datagram = std::span<const std::uint8_t>;
+
     // Port zero asks the kernel to assign a port. The interface is a local IPv4 address.
+    // Linux supports batches of up to 64 datagrams. A size of one selects recvmsg.
     MulticastReceiver(const std::string& group, std::uint16_t port,
-                      const std::string& interface_address);
+                      const std::string& interface_address, std::size_t batch_size = 1);
+    ~MulticastReceiver();
     std::uint16_t port() const { return port_; }
     // A zero timeout checks once. A truncated datagram is consumed and rejected.
     std::size_t receive(std::span<std::uint8_t> dst, int timeout_ms);
 
+    // Wait for the first datagram, then take up to min(limit, batch size) queued packets.
+    // Views borrow the receiver's slots and expire on the next receive_batch or destruction.
+    std::span<const Datagram> receive_batch(std::size_t limit, int timeout_ms);
+
 private:
+    struct Buffers;
+    std::unique_ptr<Buffers> buffers_;
     std::uint16_t port_ = 0;
 };
 

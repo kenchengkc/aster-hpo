@@ -35,17 +35,24 @@ def replay_itch(path):
     return _core._replay_itch(np.memmap(path, dtype=np.uint8, mode="r"))
 
 
-def receive_itch(group, port, interface, *, session, packet_limit, timeout_ms=3000):
+def receive_itch(
+    group, port, interface, *, session, packet_limit, timeout_ms=3000, batch_size=1, recovery=None
+):
     """Join IPv4 multicast for one MoldUDP64 session starting at sequence 1.
 
     Supply a ten-character ASCII session (str or bytes) and numeric IPv4 addresses.
-    Stop at packet_limit or end of session. A gap or per-packet timeout raises.
+    Stop at packet_limit or end of session. On Linux, batch_size can reach 64.
+    Set recovery to a unicast (IPv4 address, port) pair to request missing
+    messages. Unresolved gaps and timeouts raise. Only multicast packets count
+    against packet_limit, including duplicates and control packets.
     """
     if isinstance(session, bytes):
         session = session.decode("ascii")
     if not isinstance(session, str) or not session.isascii():
         raise ValueError("Expected an ASCII session ID")
-    return _core._receive_itch(group, port, interface, session, packet_limit, timeout_ms)
+    return _core._receive_itch(
+        group, port, interface, session, packet_limit, timeout_ms, batch_size, recovery
+    )
 
 
 def _array(value, dimensions, name, *, writable=False):

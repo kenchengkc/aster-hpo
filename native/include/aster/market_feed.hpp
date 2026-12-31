@@ -7,6 +7,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace aster::feed {
@@ -30,19 +31,26 @@ struct MarketResult {
 // Input must start with the directory and contain the complete history for each stock.
 MarketResult replay_history(itch::Bytes frames);
 
-struct Received {
+using RecoveryServer = std::optional<std::pair<std::string, std::uint16_t>>;
+
+struct UdpStats {
+    std::size_t packets = 0, batches = 0;
+    std::uint64_t gaps = 0, requests = 0, recovered = 0;
+};
+
+struct Received : UdpStats {
     MarketResult result;
     std::uint64_t next_sequence = 1;
-    std::size_t packets = 0;
     bool ended = false;
 };
 
-// Read a bounded session from sequence 1. Abort on any gap or malformed message.
+// Read a bounded session from sequence 1. Gaps are fatal unless a recovery server is set.
 Received receive_itch(const std::string& group, std::uint16_t port,
                       const std::string& interface_address, const std::string& session,
-                      std::size_t packet_limit, int timeout_ms);
+                      std::size_t packet_limit, int timeout_ms, std::size_t batch_size = 1,
+                      const RecoveryServer& recovery = std::nullopt);
 
-struct Measurement {
+struct Measurement : UdpStats {
     MarketResult result;
     std::uint64_t initial_messages = 0, timed_messages = 0;
     std::uint64_t first_ns = 0, last_ns = 0;
@@ -51,6 +59,15 @@ struct Measurement {
 };
 
 Measurement measure_itch(itch::Bytes frames, std::uint64_t start_ns, std::uint32_t speed,
-                         bool multicast, bool capture);
+                         bool multicast, bool capture, std::size_t batch_size = 1,
+                         std::size_t drop_every = 0, const RecoveryServer& recovery = std::nullopt);
+
+struct LossProbe {
+    std::size_t sent = 0, received = 0, duplicates = 0, batches = 0;
+    std::int64_t send_ns = 0;
+};
+
+// Measure unthrottled delivery independently of book state and retransmission.
+LossProbe probe_itch_loss(itch::Bytes frames, std::uint64_t start_ns, std::size_t batch_size);
 
 } // namespace aster::feed

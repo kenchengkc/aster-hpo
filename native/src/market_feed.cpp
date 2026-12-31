@@ -2,6 +2,7 @@
 #include "aster/itch_loopback.hpp"
 #include "aster/moldudp.hpp"
 #include "aster/multicast.hpp"
+#include "aster/recovery.hpp"
 
 #include <chrono>
 #include <stdexcept>
@@ -135,14 +136,43 @@ public:
     }
 };
 
-mold::Status ingest(Market& market, mold::Sequence& sequence, Bytes packet) {
-    const auto delivery = sequence.accept(packet);
-    if (delivery.status == mold::Status::gap)
-        throw std::runtime_error("MoldUDP64 sequence gap: expected " +
-            std::to_string(delivery.expected) + ", received " + std::to_string(delivery.first));
-    market.apply_frames(delivery.payload);
-    return delivery.status;
-}
+constexpr auto test_session = "ASTERTEST1";
+
+class Session {
+    mold::Sequence sequence_;
+    std::optional<mold::Recovery> recovery_;
+
+public:
+    Session(std::uint64_t first, const std::string& session, const RecoveryServer& server,
+            int timeout_ms) : sequence_(first, session) {
+        if (server) recovery_.emplace(server->first, server->second, timeout_ms);
+    }
+
+    std::uint64_t next() const { return *sequence_.expected(); }
+
+    mold::Status ingest(Bytes packet, const auto& apply) {
+        auto delivery = sequence_.accept(packet);
+        if (delivery.status == mold::Status::gap) {
+            if (!recovery_)
+                throw std::runtime_error("MoldUDP64 sequence gap: expected " +
+                    std::to_string(delivery.expected) + ", received " + std::to_string(delivery.first));
+            // The multicast slot stays borrowed while the separate unicast socket
+            // supplies the missing prefix. Retry the original packet exactly once.
+            recovery_->fill(sequence_, delivery.first, apply);
+            delivery = sequence_.accept(packet);
+        }
+        if (delivery.status == mold::Status::data) apply(delivery.payload);
+        return delivery.status;
+    }
+
+    void report(UdpStats& stats) const {
+        if (recovery_) {
+            stats.gaps = recovery_->gaps;
+            stats.requests = recovery_->requests;
+            stats.recovered = recovery_->recovered;
+        }
+    }
+};
 
 std::int64_t elapsed(Clock::time_point start) {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
@@ -158,31 +188,42 @@ MarketResult replay_history(Bytes frames) {
 
 Received receive_itch(const std::string& group, std::uint16_t port,
                       const std::string& interface_address, const std::string& session,
-                      std::size_t packet_limit, int timeout_ms) {
+                      std::size_t packet_limit, int timeout_ms, std::size_t batch_size,
+                      const RecoveryServer& recovery) {
     if (!port || !packet_limit || timeout_ms <= 0 || session.size() != 10)
         throw std::invalid_argument("Expected port, packet limit, timeout and 10-byte session");
-    mold::Sequence sequence(1, session);
-    MulticastReceiver receiver(group, port, interface_address);
-    std::array<std::uint8_t, 65536> buffer{};
+    Session stream(1, session, recovery, timeout_ms);
+    MulticastReceiver receiver(group, port, interface_address, batch_size);
     Market market(true);
     Received run;
     while (run.packets < packet_limit && !run.ended) {
-        const auto n = receiver.receive(buffer, timeout_ms);
-        run.ended = ingest(market, sequence, {buffer.data(), n}) == mold::Status::end;
-        ++run.packets;
+        const auto batch = receiver.receive_batch(packet_limit - run.packets, timeout_ms);
+        ++run.batches;
+        for (const auto packet : batch) {
+            ++run.packets;
+            auto status = stream.ingest(packet, [&](Bytes frames) { market.apply_frames(frames); });
+            if (status == mold::Status::end) {
+                run.ended = true;
+                break;
+            }
+        }
     }
-    run.next_sequence = *sequence.expected();
+    run.next_sequence = stream.next();
+    stream.report(run);
     run.result = market.finish();
     return run;
 }
 
 Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t speed,
-                         bool multicast, bool capture) {
+                         bool multicast, bool capture, std::size_t batch_size,
+                         std::size_t drop_every, const RecoveryServer& recovery) {
+    if (!multicast && (drop_every || recovery || batch_size != 1))
+        throw std::invalid_argument("UDP options require multicast");
+    if (drop_every == 1) throw std::invalid_argument("Drop interval must be at least two");
     Market market(capture);
     Measurement run;
     std::vector<Batch> packets;
     std::vector<std::int64_t> due;
-    constexpr auto session = "ASTERTEST1";
     Bytes timed;
     // Inspect the schedule before timing. The measured path decodes the original
     // bytes again. Both paths inherit the same displayed orders at the cutoff.
@@ -203,25 +244,35 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
         }
         const auto offset = speed ? (m.timestamp_ns - run.first_ns) / speed : 0;
         if (speed) due.push_back(static_cast<std::int64_t>(offset));
-        if (multicast) {
+        // Keep the final packet so every omission has a later sequence to expose it.
+        if (multicast && (!drop_every || (run.timed_messages + 1) % drop_every || frames.empty())) {
             const auto frame = before.first(before.size() - frames.size());
             const auto seq = run.initial_messages + run.timed_messages + 1;
-            packets.push_back({mold::encode(session, seq, 1, frame), static_cast<std::int64_t>(offset)});
+            packets.push_back({mold::encode(test_session, seq, 1, frame), static_cast<std::int64_t>(offset)});
         }
         ++run.timed_messages;
     }
     if (timed.empty()) throw std::invalid_argument("No ITCH messages at or after start_ns");
     run.latency_ns.resize(due.size());
     if (multicast) {
-        mold::Sequence sequence(run.initial_messages + 1, session);
+        Session stream(run.initial_messages + 1, test_session, recovery, 3000);
         std::size_t i = 0;
-        run.elapsed_ns = loopback(packets, [&](Bytes packet, Clock::time_point start) {
-            if (ingest(market, sequence, packet) != mold::Status::data ||
-                *sequence.expected() != run.initial_messages + i + 2)
+        const auto timing = loopback(packets, [&](Bytes packet, Clock::time_point start) {
+            const auto status = stream.ingest(packet, [&](Bytes payload) {
+                if (i >= run.timed_messages)
+                    throw std::runtime_error("Unexpected extra loopback message");
+                market.apply_frames(payload);
+                if (speed) run.latency_ns[i] = elapsed(start) - due[i];
+                ++i;
+            });
+            if (status != mold::Status::data || stream.next() != run.initial_messages + i + 1)
                 throw std::runtime_error("Unexpected loopback packet");
-            if (speed) run.latency_ns[i] = elapsed(start) - due[i];
-            ++i;
-        });
+        }, batch_size);
+        if (i != run.timed_messages) throw std::runtime_error("Incomplete loopback replay");
+        run.elapsed_ns = timing.elapsed_ns;
+        run.batches = timing.batches;
+        run.packets = packets.size();
+        stream.report(run);
     } else {
         const auto start = Clock::now();
         if (!speed) {
@@ -237,5 +288,42 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
     }
     run.result = market.finish();
     return run;
+}
+
+LossProbe probe_itch_loss(Bytes frames, std::uint64_t start_ns, std::size_t batch_size) {
+    std::vector<Batch> packets;
+    std::uint64_t first = 1;
+    while (!frames.empty()) {
+        const auto before = frames;
+        const auto message = itch::decode(itch::next_frame(frames));
+        if (message.timestamp_ns < start_ns) {
+            if (!packets.empty()) throw std::invalid_argument("Out-of-order ITCH window");
+            ++first;
+            continue;
+        }
+        const auto frame = before.first(before.size() - frames.size());
+        packets.push_back({mold::encode(test_session, first + packets.size(), 1, frame), 0});
+    }
+
+    // Count missing sequences, including a lost tail, without applying an
+    // incomplete stream to the book. Reordering and duplicates are not losses.
+    LossProbe probe;
+    probe.sent = packets.size();
+    std::vector<std::uint8_t> seen(probe.sent);
+    const auto timing = loopback(packets, [&](Bytes bytes, Clock::time_point) {
+        const auto packet = mold::parse(bytes);
+        if (packet.session != test_session || packet.count != 1 ||
+            packet.first < first || packet.first - first >= probe.sent)
+            throw std::runtime_error("Unexpected loss probe packet");
+        auto payload = packet.payload;
+        itch::decode(itch::next_frame(payload));
+        auto& received = seen[packet.first - first];
+        if (received) ++probe.duplicates;
+        else ++probe.received;
+        received = 1;
+    }, batch_size, true);
+    probe.batches = timing.batches;
+    probe.send_ns = timing.send_ns;
+    return probe;
 }
 } // namespace aster::feed

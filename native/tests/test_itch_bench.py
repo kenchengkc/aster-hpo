@@ -145,7 +145,14 @@ def test_subscription_allows_heartbeat_jitter_and_shorter_explicit_timeout(monke
     monkeypatch.setattr(bench.native._core, "_receive_itch", lambda *args: args)
     args = ("239.255.42.99", 5000, "127.0.0.1")
     receive = bench.native.receive_itch
-    assert receive(*args, session=b"ABCDEF1234", packet_limit=5) == (*args, "ABCDEF1234", 5, 3000)
-    assert receive(*args, session="ABCDEF1234", packet_limit=5, timeout_ms=125)[-1] == 125
+    assert receive(*args, session=b"ABCDEF1234", packet_limit=5) == (
+        *args,
+        "ABCDEF1234",
+        5,
+        3000,
+        1,
+        None,
+    )
+    assert receive(*args, session="ABCDEF1234", packet_limit=5, timeout_ms=125)[5] == 125
     with pytest.raises(ValueError, match="ASCII"):
         receive(*args, session="éBCDE1234", packet_limit=5)

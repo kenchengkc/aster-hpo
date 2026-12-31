@@ -1,9 +1,15 @@
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
 #include "aster/multicast.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cerrno>
 #include <chrono>
 #include <stdexcept>
 #include <system_error>
+#include <vector>
 
 #if defined(__APPLE__) || defined(__linux__)
 #include <arpa/inet.h>
@@ -15,6 +21,30 @@
 #endif
 
 namespace aster::feed {
+
+struct MulticastReceiver::Buffers {
+    std::vector<std::array<std::uint8_t, 65536>> slots;
+    std::vector<Datagram> views;
+#if defined(__linux__)
+    std::vector<iovec> vectors;
+    std::vector<mmsghdr> messages;
+#endif
+
+    explicit Buffers(std::size_t count) : slots(count), views(count) {
+#if defined(__linux__)
+        if (count == 1) return;
+        vectors.resize(count);
+        messages.resize(count);
+        for (std::size_t i = 0; i < count; ++i) {
+            vectors[i] = {slots[i].data(), slots[i].size()};
+            messages[i].msg_hdr.msg_iov = &vectors[i];
+            messages[i].msg_hdr.msg_iovlen = 1;
+        }
+#endif
+    }
+};
+
+MulticastReceiver::~MulticastReceiver() = default;
 
 #if defined(__APPLE__) || defined(__linux__)
 namespace {
@@ -40,6 +70,25 @@ sockaddr_in endpoint(in_addr ip, std::uint16_t port) {
 void set_option(int fd, int level, int key, const auto& value, const char* name) {
     if (setsockopt(fd, level, key, &value, sizeof(value)) < 0) fail(name);
 }
+
+// A blocking recvmmsg timeout can hang on a partially filled batch. Wait for
+// readability against a single deadline and drain only what is available.
+std::size_t receive_ready(int fd, int timeout_ms, const char* operation, auto attempt) {
+    using namespace std::chrono;
+    const auto deadline = steady_clock::now() + milliseconds(timeout_ms);
+    pollfd input{fd, POLLIN, 0};
+    for (;;) {
+        const auto count = attempt();
+        if (count >= 0) return static_cast<std::size_t>(count);
+        if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) fail(operation);
+        const auto left = ceil<milliseconds>(deadline - steady_clock::now()).count();
+        if (left <= 0) break;
+        const int ready = poll(&input, 1, static_cast<int>(left));
+        if (!ready) break;
+        if (ready < 0 && errno != EINTR) fail("poll");
+    }
+    throw ReceiveTimeout();
+}
 } // namespace
 
 detail::UdpSocket::UdpSocket() {
@@ -61,7 +110,12 @@ detail::UdpSocket::UdpSocket() {
 detail::UdpSocket::~UdpSocket() { close(fd_); }
 
 MulticastReceiver::MulticastReceiver(const std::string& group, std::uint16_t port,
-                                     const std::string& interface_address) {
+                                     const std::string& interface_address, std::size_t batch_size) {
+    if (!batch_size || batch_size > 64)
+        throw std::invalid_argument("Multicast batch size must be between 1 and 64");
+#if !defined(__linux__)
+    if (batch_size > 1) throw std::invalid_argument("Batched multicast requires Linux recvmmsg");
+#endif
     ip_mreq membership{ipv4(group), ipv4(interface_address)};
     if (!IN_MULTICAST(ntohl(membership.imr_multiaddr.s_addr)))
         throw std::invalid_argument("Expected an IPv4 multicast group");
@@ -69,6 +123,7 @@ MulticastReceiver::MulticastReceiver(const std::string& group, std::uint16_t por
     if (local == INADDR_ANY || local == INADDR_BROADCAST || IN_MULTICAST(local))
         throw std::invalid_argument("Specify a local unicast interface address");
 
+    buffers_ = std::make_unique<Buffers>(batch_size);
     set_option(fd_, SOL_SOCKET, SO_REUSEADDR, 1, "SO_REUSEADDR");
 #if defined(__linux__)
     set_option(fd_, IPPROTO_IP, IP_MULTICAST_ALL, 0, "IP_MULTICAST_ALL");
@@ -86,28 +141,39 @@ MulticastReceiver::MulticastReceiver(const std::string& group, std::uint16_t por
 std::size_t MulticastReceiver::receive(std::span<std::uint8_t> dst, int timeout_ms) {
     if (dst.empty() || timeout_ms < 0)
         throw std::invalid_argument("Expected receive space and a nonnegative timeout");
-    using namespace std::chrono;
-    const auto deadline = steady_clock::now() + milliseconds(timeout_ms);
     iovec buffer{dst.data(), dst.size()};
     msghdr message{};
     message.msg_iov = &buffer;
     message.msg_iovlen = 1;
-    pollfd input{fd_, POLLIN, 0};
-    for (;;) {
-        const auto count = recvmsg(fd_, &message, MSG_DONTWAIT);
-        if (count >= 0) {
-            if (message.msg_flags & MSG_TRUNC)
+    const auto count = receive_ready(fd_, timeout_ms, "recvmsg", [&] {
+        return recvmsg(fd_, &message, MSG_DONTWAIT);
+    });
+    if (message.msg_flags & MSG_TRUNC) throw std::runtime_error("Truncated multicast datagram");
+    return count;
+}
+
+std::span<const MulticastReceiver::Datagram>
+MulticastReceiver::receive_batch(std::size_t limit, int timeout_ms) {
+    if (!limit || timeout_ms < 0)
+        throw std::invalid_argument("Expected a positive packet limit and a nonnegative timeout");
+    auto& buffers = *buffers_;
+#if defined(__linux__)
+    if (buffers.slots.size() > 1) {
+        const auto capacity = static_cast<unsigned>(std::min(limit, buffers.slots.size()));
+        const auto count = receive_ready(fd_, timeout_ms, "recvmmsg", [&] {
+            return recvmmsg(fd_, buffers.messages.data(), capacity, MSG_DONTWAIT, nullptr);
+        });
+        for (std::size_t i = 0; i < count; ++i) {
+            if (buffers.messages[i].msg_hdr.msg_flags & MSG_TRUNC)
                 throw std::runtime_error("Truncated multicast datagram");
-            return static_cast<std::size_t>(count);
+            buffers.views[i] = {buffers.slots[i].data(), buffers.messages[i].msg_len};
         }
-        if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) fail("recvmsg");
-        const auto left = ceil<milliseconds>(deadline - steady_clock::now()).count();
-        if (left <= 0) break;
-        const int ready = poll(&input, 1, static_cast<int>(left));
-        if (!ready) break;
-        if (ready < 0 && errno != EINTR) fail("poll");
+        return {buffers.views.data(), count};
     }
-    throw std::runtime_error("Multicast receive timed out");
+#endif
+    const auto size = receive(buffers.slots[0], timeout_ms);
+    buffers.views[0] = {buffers.slots[0].data(), size};
+    return buffers.views;
 }
 
 LoopbackSender::LoopbackSender(const std::string& group, std::uint16_t port) {
@@ -137,7 +203,10 @@ void LoopbackSender::send(std::span<const std::uint8_t> payload) {
 #else
 detail::UdpSocket::UdpSocket() { throw std::runtime_error("IPv4 multicast requires Linux or macOS"); }
 detail::UdpSocket::~UdpSocket() = default;
-MulticastReceiver::MulticastReceiver(const std::string&, std::uint16_t, const std::string&) {}
+MulticastReceiver::MulticastReceiver(const std::string&, std::uint16_t, const std::string&,
+                                     std::size_t) {}
+std::span<const MulticastReceiver::Datagram>
+MulticastReceiver::receive_batch(std::size_t, int) { return {}; }
 std::size_t MulticastReceiver::receive(std::span<std::uint8_t>, int) { return 0; }
 LoopbackSender::LoopbackSender(const std::string&, std::uint16_t) {}
 void LoopbackSender::send(std::span<const std::uint8_t>) {}

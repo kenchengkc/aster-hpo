@@ -1,6 +1,8 @@
 #include "aster/market_feed.hpp"
 #include "replay_output.hpp"
 
+#include <nanobind/stl/optional.h>
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
 
 namespace nb = nanobind;
@@ -42,29 +44,42 @@ nb::dict replay(Tape data) {
     return output(std::move(result), true);
 }
 
+nb::dict stats(const feed::UdpStats& run) {
+    nb::dict out;
+    out["packets"] = run.packets;
+    out["batches"] = run.batches;
+    out["gaps"] = run.gaps;
+    out["requests"] = run.requests;
+    out["recovered"] = run.recovered;
+    return out;
+}
+
 nb::dict receive(const std::string& group, std::uint16_t port, const std::string& interface,
-                 const std::string& session, std::size_t limit, int timeout_ms) {
+                 const std::string& session, std::size_t limit, int timeout_ms,
+                 std::size_t batch_size, const feed::RecoveryServer& recovery) {
     feed::Received run;
     {
         nb::gil_scoped_release release;
-        run = feed::receive_itch(group, port, interface, session, limit, timeout_ms);
+        run = feed::receive_itch(group, port, interface, session, limit, timeout_ms,
+                                 batch_size, recovery);
     }
-    nb::dict out;
+    auto out = stats(run);
     out["result"] = output(std::move(run.result), true);
-    out["packets"] = run.packets;
     out["next_sequence"] = run.next_sequence;
     out["ended"] = run.ended;
     return out;
 }
 
 nb::dict measure(Tape data, std::uint64_t start_ns, std::uint32_t speed, bool multicast,
-                 bool capture) {
+                 bool capture, std::size_t batch_size, std::size_t drop_every,
+                 const feed::RecoveryServer& recovery) {
     feed::Measurement run;
     {
         nb::gil_scoped_release release;
-        run = feed::measure_itch({data.data(), data.size()}, start_ns, speed, multicast, capture);
+        run = feed::measure_itch({data.data(), data.size()}, start_ns, speed, multicast, capture,
+                                 batch_size, drop_every, recovery);
     }
-    nb::dict out;
+    auto out = stats(run);
     out["result"] = output(std::move(run.result), capture);
     out["initial_messages"] = run.initial_messages;
     out["timed_messages"] = run.timed_messages;
@@ -74,11 +89,32 @@ nb::dict measure(Tape data, std::uint64_t start_ns, std::uint32_t speed, bool mu
     out["latency_ns"] = python::array(std::move(run.latency_ns), 1);
     return out;
 }
+
+nb::dict probe(Tape data, std::uint64_t start_ns, std::size_t batch_size) {
+    feed::LossProbe run;
+    {
+        nb::gil_scoped_release release;
+        run = feed::probe_itch_loss({data.data(), data.size()}, start_ns, batch_size);
+    }
+    nb::dict out;
+    out["sent"] = run.sent;
+    out["received"] = run.received;
+    out["missing"] = run.sent - run.received;
+    out["duplicates"] = run.duplicates;
+    out["batches"] = run.batches;
+    out["send_ns"] = run.send_ns;
+    return out;
+}
 } // namespace
 
 void bind_itch(nb::module_& module) {
     module.def("_replay_itch", &replay, nb::arg("data").noconvert());
-    module.def("_receive_itch", &receive);
+    module.def("_receive_itch", &receive, nb::arg("group"), nb::arg("port"), nb::arg("interface"),
+               nb::arg("session"), nb::arg("packet_limit"), nb::arg("timeout_ms"),
+               nb::arg("batch_size") = 1, nb::arg("recovery") = nb::none());
+    module.def("_probe_itch_loss", &probe, nb::arg("data").noconvert(), nb::arg("start_ns"),
+               nb::arg("batch_size"));
     module.def("_measure_itch", &measure, nb::arg("data").noconvert(), nb::arg("start_ns"),
-               nb::arg("speed"), nb::arg("multicast"), nb::arg("capture"));
+               nb::arg("speed"), nb::arg("multicast"), nb::arg("capture"),
+               nb::arg("batch_size") = 1, nb::arg("drop_every") = 0, nb::arg("recovery") = nb::none());
 }
