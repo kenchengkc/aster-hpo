@@ -7,13 +7,13 @@
     <title>Aster: hyperparameter search for noisy simulations</title>
     <meta
       name="description"
-      content="Aster is a Python library that compares candidates on shared random scenarios, stops clear losers early and checks the winner on fresh ones. Includes measured CPU and GPU studies."
+      content="Aster compares configurations on shared random scenarios. You can enable racing to stop weaker candidates early and check the winner separately on fresh scenarios."
     />
     <link href="https://aster-hpo.vercel.app/" rel="canonical" />
     <meta content="https://aster-hpo.vercel.app/" property="og:url" />
     <meta content="Aster: hyperparameter search for noisy simulations" property="og:title" />
     <meta
-      content="Compare candidates on shared random scenarios, stop clear losers early and check the winner on fresh ones."
+      content="Aster compares configurations on shared random scenarios. You can enable racing to stop weaker candidates early and check the winner separately on fresh scenarios."
       property="og:description"
     />
     <meta content="website" property="og:type" />
@@ -90,9 +90,9 @@
           <div>
             <h1 id="overview-title">Hyperparameter search for noisy simulations</h1>
             <p>
-              Training the same model twice can give different results. Aster tests every choice
-              of settings on the same random scenarios, drops the clear losers early and checks the
-              winner on fresh ones.
+              Training the same model twice can give different results. Aster tests each
+              configuration on the same random scenarios. With racing enabled, it stops testing
+              candidates that fall behind. You can check the winner on fresh scenarios.
             </p>
             <div class="clone">
               <code>git clone https://github.com/kenchengkc/aster-hpo</code>
@@ -192,10 +192,11 @@
       <section aria-labelledby="gpu-title" class="gpu" id="gpu">
         <div class="wrap">
           <div>
-            <h2 id="gpu-title">The GPU wins only when the work is large</h2>
+            <h2 id="gpu-title">
+              Four CPU workers were faster at 128 training paths per batch. The A100 was faster at 4,096.
+            </h2>
             <p>
-              With 128 training paths per batch, four CPU workers finish first. At 4,096 paths,
-              optimized CUDA is 2.57× faster than those four workers.
+              On the larger workload, optimized CUDA was 2.57× faster than four CPU workers.
             </p>
             <p class="note">
               Median time for one full search and audit of a simulated trading hedge, including
@@ -294,9 +295,12 @@
           <div>
             <h2 id="quickstart">Bring your own simulation</h2>
             <p>
-              Write a function that takes a configuration and returns a loss. Use the scenario seed
-              for the randomness every candidate should share. The core library has no runtime
-              dependencies. C++20 and CUDA are optional.
+              Save the example as a Python file so workers can import it. Define
+              <code>loss(config, replication)</code> to return a finite loss. Use
+              <code>replication.scenario_seed</code> to give candidates the same random inputs.
+            </p>
+            <p>
+              The core library has no runtime dependencies. C++20 and CUDA are optional.
             </p>
           </div>
           <div class="command">
