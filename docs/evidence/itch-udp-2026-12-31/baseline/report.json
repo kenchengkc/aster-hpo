@@ -1,0 +1,417 @@
+{
+  "reference": {
+    "messages": 964440,
+    "types": {
+      "R": 8,
+      "H": 8,
+      "Y": 8,
+      "L": 381,
+      "A": 521558,
+      "D": 383989,
+      "E": 21586,
+      "X": 4218,
+      "P": 9672,
+      "U": 14359,
+      "F": 7466,
+      "C": 217,
+      "I": 962,
+      "Q": 8
+    },
+    "symbols": {
+      "AAPL": {
+        "locate": 13,
+        "orders": 25297,
+        "executions": 2909,
+        "executed_shares": 202500,
+        "policy": {
+          "events": 50939,
+          "trades": 3937,
+          "pnl": -7736300.0,
+          "costs": 0.0,
+          "turnover": 25249977700
+        }
+      },
+      "AMD": {
+        "locate": 347,
+        "orders": 10600,
+        "executions": 1605,
+        "executed_shares": 293854,
+        "policy": {
+          "events": 28670,
+          "trades": 2180,
+          "pnl": -2463500.0,
+          "costs": 0.0,
+          "turnover": 2030390900
+        }
+      },
+      "AMZN": {
+        "locate": 398,
+        "orders": 31179,
+        "executions": 593,
+        "executed_shares": 16159,
+        "policy": {
+          "events": 53463,
+          "trades": 1647,
+          "pnl": -64081500.0,
+          "costs": 0.0,
+          "turnover": 61035190700
+        }
+      },
+      "MSFT": {
+        "locate": 5294,
+        "orders": 21995,
+        "executions": 3830,
+        "executed_shares": 383806,
+        "policy": {
+          "events": 55406,
+          "trades": 3815,
+          "pnl": -8620500.0,
+          "costs": 0.0,
+          "turnover": 13263363500
+        }
+      },
+      "NVDA": {
+        "locate": 5713,
+        "orders": 10145,
+        "executions": 457,
+        "executed_shares": 23578,
+        "policy": {
+          "events": 13803,
+          "trades": 610,
+          "pnl": -8577100.0,
+          "costs": 0.0,
+          "turnover": 2933656900
+        }
+      },
+      "QQQ": {
+        "locate": 6562,
+        "orders": 8619,
+        "executions": 1925,
+        "executed_shares": 463860,
+        "policy": {
+          "events": 431989,
+          "trades": 91588,
+          "pnl": -26719700.0,
+          "costs": 0.0,
+          "turnover": 403411492500
+        }
+      },
+      "SPY": {
+        "locate": 7457,
+        "orders": 1829,
+        "executions": 2314,
+        "executed_shares": 491780,
+        "policy": {
+          "events": 238470,
+          "trades": 25691,
+          "pnl": -11954100.0,
+          "costs": 0.0,
+          "turnover": 166743299700
+        }
+      },
+      "TSLA": {
+        "locate": 8000,
+        "orders": 21778,
+        "executions": 8170,
+        "executed_shares": 407890,
+        "policy": {
+          "events": 80640,
+          "trades": 6840,
+          "pnl": -55870500.0,
+          "costs": 0.0,
+          "turnover": 86849326300
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "transport": "mmap",
+      "speed": 0,
+      "repeat": 0,
+      "position": 0,
+      "elapsed_ns": 45225584,
+      "events_per_second": 5001151.560585707
+    },
+    {
+      "transport": "multicast",
+      "speed": 0,
+      "repeat": 0,
+      "position": 1,
+      "elapsed_ns": 757041125,
+      "events_per_second": 298768.4453734267
+    },
+    {
+      "transport": "multicast",
+      "speed": 0,
+      "repeat": 1,
+      "position": 0,
+      "elapsed_ns": 304401001,
+      "events_per_second": 743033.0362152784
+    },
+    {
+      "transport": "mmap",
+      "speed": 0,
+      "repeat": 1,
+      "position": 1,
+      "elapsed_ns": 22013750,
+      "events_per_second": 10274487.536198966
+    },
+    {
+      "transport": "mmap",
+      "speed": 0,
+      "repeat": 2,
+      "position": 0,
+      "elapsed_ns": 27177084,
+      "events_per_second": 8322452.842990808
+    },
+    {
+      "transport": "multicast",
+      "speed": 0,
+      "repeat": 2,
+      "position": 1,
+      "elapsed_ns": 359020459,
+      "events_per_second": 629991.9526313123
+    },
+    {
+      "transport": "multicast",
+      "speed": 0,
+      "repeat": 3,
+      "position": 0,
+      "elapsed_ns": 301888792,
+      "events_per_second": 749216.2875659193
+    },
+    {
+      "transport": "mmap",
+      "speed": 0,
+      "repeat": 3,
+      "position": 1,
+      "elapsed_ns": 28482833,
+      "events_per_second": 7940923.573157207
+    },
+    {
+      "transport": "mmap",
+      "speed": 0,
+      "repeat": 4,
+      "position": 0,
+      "elapsed_ns": 24022833,
+      "events_per_second": 9415209.27194557
+    },
+    {
+      "transport": "multicast",
+      "speed": 0,
+      "repeat": 4,
+      "position": 1,
+      "elapsed_ns": 294475958,
+      "events_per_second": 768076.2855349977
+    },
+    {
+      "transport": "multicast",
+      "speed": 0,
+      "repeat": 5,
+      "position": 0,
+      "elapsed_ns": 548910042,
+      "events_per_second": 412052.9461911356
+    },
+    {
+      "transport": "mmap",
+      "speed": 0,
+      "repeat": 5,
+      "position": 1,
+      "elapsed_ns": 55552666,
+      "events_per_second": 4071451.7643491672
+    },
+    {
+      "transport": "mmap",
+      "speed": 60,
+      "repeat": 0,
+      "position": 0,
+      "elapsed_ns": 999978000,
+      "events_per_second": 226184.97606947352,
+      "p50_ns": 4680.0,
+      "p95_ns": 899347.1999999965,
+      "p99_ns": 9221214.429999996,
+      "p99_9_ns": 11759104.119000003,
+      "max_ns": 12163503
+    },
+    {
+      "transport": "multicast",
+      "speed": 60,
+      "repeat": 0,
+      "position": 1,
+      "elapsed_ns": 1539574918,
+      "events_per_second": 146910.68122480286,
+      "p50_ns": 58415122.0,
+      "p95_ns": 623663999.05,
+      "p99_ns": 632378534.09,
+      "p99_9_ns": 636304811.5310005,
+      "max_ns": 638551800
+    },
+    {
+      "transport": "multicast",
+      "speed": 60,
+      "repeat": 1,
+      "position": 0,
+      "elapsed_ns": 1427667751,
+      "events_per_second": 158426.21635291108,
+      "p50_ns": 249876189.0,
+      "p95_ns": 613768331.3499999,
+      "p99_ns": 653477990.26,
+      "p99_9_ns": 659566190.543,
+      "max_ns": 659620271
+    },
+    {
+      "transport": "mmap",
+      "speed": 60,
+      "repeat": 1,
+      "position": 1,
+      "elapsed_ns": 999997042,
+      "events_per_second": 226180.66904241903,
+      "p50_ns": 18480950.5,
+      "p95_ns": 38713581.35,
+      "p99_ns": 48986807.24999999,
+      "p99_9_ns": 53208850.311001085,
+      "max_ns": 55038168
+    },
+    {
+      "transport": "mmap",
+      "speed": 60,
+      "repeat": 2,
+      "position": 0,
+      "elapsed_ns": 999978834,
+      "events_per_second": 226184.7874272107,
+      "p50_ns": 15499.0,
+      "p95_ns": 2721114.4,
+      "p99_ns": 11095048.42999998,
+      "p99_9_ns": 14040028.946000218,
+      "max_ns": 15616482
+    },
+    {
+      "transport": "multicast",
+      "speed": 60,
+      "repeat": 2,
+      "position": 1,
+      "elapsed_ns": 1000003459,
+      "events_per_second": 226179.21764608615,
+      "p50_ns": 4493823.0,
+      "p95_ns": 69000284.45,
+      "p99_ns": 84213750.91,
+      "p99_9_ns": 87049818.434,
+      "max_ns": 87403763
+    },
+    {
+      "transport": "multicast",
+      "speed": 60,
+      "repeat": 3,
+      "position": 0,
+      "elapsed_ns": 1009019750,
+      "events_per_second": 224158.14953076985,
+      "p50_ns": 5241523.5,
+      "p95_ns": 59756278.7,
+      "p99_ns": 66306496.11,
+      "p99_9_ns": 67441082.398,
+      "max_ns": 67516102
+    },
+    {
+      "transport": "mmap",
+      "speed": 60,
+      "repeat": 3,
+      "position": 1,
+      "elapsed_ns": 999976792,
+      "events_per_second": 226185.2493072659,
+      "p50_ns": 6086.5,
+      "p95_ns": 657638.1499999997,
+      "p99_ns": 2161530.509999988,
+      "p99_9_ns": 5863244.412000288,
+      "max_ns": 6996461
+    },
+    {
+      "transport": "mmap",
+      "speed": 60,
+      "repeat": 4,
+      "position": 0,
+      "elapsed_ns": 999976834,
+      "events_per_second": 226185.23980726537,
+      "p50_ns": 2536.0,
+      "p95_ns": 73118.24999999994,
+      "p99_ns": 415105.08999999973,
+      "p99_9_ns": 596155.7320000074,
+      "max_ns": 686386
+    },
+    {
+      "transport": "multicast",
+      "speed": 60,
+      "repeat": 4,
+      "position": 1,
+      "elapsed_ns": 1000392084,
+      "events_per_second": 226091.35319787276,
+      "p50_ns": 85412.0,
+      "p95_ns": 29061171.599999998,
+      "p99_ns": 32484708.97,
+      "p99_9_ns": 32878770.575000003,
+      "max_ns": 32904537
+    },
+    {
+      "transport": "multicast",
+      "speed": 60,
+      "repeat": 5,
+      "position": 0,
+      "elapsed_ns": 1885748084,
+      "events_per_second": 119941.78963726312,
+      "p50_ns": 544318443.0,
+      "p95_ns": 1111936026.4,
+      "p99_ns": 1130430173.73,
+      "p99_9_ns": 1142245782.057,
+      "max_ns": 1142448662
+    },
+    {
+      "transport": "mmap",
+      "speed": 60,
+      "repeat": 5,
+      "position": 1,
+      "elapsed_ns": 999976917,
+      "events_per_second": 226185.2210334571,
+      "p50_ns": 2766.0,
+      "p95_ns": 1072206.249999999,
+      "p99_ns": 15651162.76,
+      "p99_9_ns": 21211437.904000007,
+      "max_ns": 22358605
+    }
+  ],
+  "medians": [
+    {
+      "transport": "mmap",
+      "speed": 0,
+      "elapsed_ns": 27829958.5,
+      "events_per_second": 8131688.208074007
+    },
+    {
+      "transport": "multicast",
+      "speed": 0,
+      "elapsed_ns": 331710730.0,
+      "events_per_second": 686512.4944232954
+    },
+    {
+      "transport": "mmap",
+      "speed": 60,
+      "elapsed_ns": 999977458.5,
+      "events_per_second": 226185.09855146531,
+      "p50_ns": 5383.25,
+      "p95_ns": 985776.7249999978,
+      "p99_ns": 10158131.429999989,
+      "p99_9_ns": 12899566.53250011,
+      "max_ns": 13889992.5
+    },
+    {
+      "transport": "multicast",
+      "speed": 60,
+      "elapsed_ns": 1218343750.5,
+      "events_per_second": 191292.18294184047,
+      "p50_ns": 31828322.75,
+      "p95_ns": 341384307.9,
+      "p99_ns": 358296142.5,
+      "p99_9_ns": 361677314.98250026,
+      "max_ns": 362977781.5
+    }
+  ]
+}

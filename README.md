@@ -167,8 +167,9 @@ loop had lower 99th-percentile latency at two million arrivals per second.
 ## Replay Nasdaq market data
 
 The [ITCH reader](docs/ITCH.md) rebuilds displayed orders from a memory-mapped
-file or a UDP multicast feed. The receiver skips duplicate messages and stops
-at the first gap in the sequence.
+file or a UDP multicast feed. It skips duplicates and can request missing
+messages from a retransmission server. Without a server, it stops at the
+first gap.
 
 The benchmark timed 226,180 messages for eight symbols in the first minute
 of trading on January 30, 2020. Across that minute and the earlier data used
@@ -183,6 +184,12 @@ Python reference.
 Latency starts when a message was due and includes time waiting behind
 earlier messages. The multicast test sent one historical message per
 local packet. [Opening burst, timings and replay commands](docs/evidence/itch-2026-12-31/README.md)
+
+On Linux, reading up to eight UDP packets at once cut successful receive
+calls by 31% but reduced throughput by 1.8% in 12 paired runs. The receiver
+keeps single-packet reads as the default. In a separate test, it recovered
+all 2,712 messages deliberately withheld across 12 passes.
+[Linux packet loss, latency and recovery](docs/evidence/itch-udp-2026-12-31/README.md)
 
 ## Train a neural hedge
 

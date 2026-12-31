@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add [batched UDP reception](docs/ITCH.md#when-to-batch) on Linux and
+  optional MoldUDP64 gap recovery on Linux and macOS. The benchmark
+  compares single and batched reads on the same Nasdaq messages and
+  measures packet loss separately from recovery.
+
 - Read [Nasdaq ITCH 5.0](docs/ITCH.md) from memory-mapped files or UDP
   multicast. The receiver detects sequence gaps and skips duplicate messages.
   The benchmark checks displayed orders and quotes against a Python reference

@@ -67,11 +67,14 @@ affinity and the throughput and tail latency benchmark.
 ## Nasdaq ITCH
 
 `replay_itch(path)` reads a memory-mapped ITCH 5.0 file. On Linux and
-macOS, `receive_itch` reads a bounded MoldUDP64 multicast session and stops
-on a sequence gap. Both return displayed order counts, executions, best
-prices, quote arrays and the quote policy results for each symbol.
-The [ITCH guide](../docs/ITCH.md) shows how to extract a historical sample,
-subscribe to a group and measure latency.
+macOS, `receive_itch` accepts a MoldUDP64 multicast feed. Supply
+`recovery=(host, port)` to request missing messages. Without a server,
+the receiver stops at the first gap. Linux callers can set `batch_size=8`
+to read up to eight datagrams at once. The default is one.
+
+Both paths return displayed order counts, executions, best prices, quote
+arrays and policy results for each symbol. The [ITCH guide](../docs/ITCH.md)
+covers sample extraction, multicast setup and the UDP benchmark.
 
 ## Quote replay
 

@@ -92,9 +92,15 @@ default one-unit threshold, zero delay, slippage and fees. The separate
 
 ## Receive UDP multicast
 
-Linux and macOS support IPv4 multicast. Supply the group, port, local
-interface address and ten-character ASCII session ID of a publisher you
-can receive. This example expects a local publisher on the loopback interface.
+On Linux and macOS, start the listener before the publisher starts its
+MoldUDP64 session. Each call begins at sequence 1 with empty books and
+needs the stock directories. Use numeric IPv4 addresses and the publisher's
+ten-character ASCII session ID.
+
+This Linux example uses a local publisher and a separate server that can
+resend missing messages. Substitute your own endpoints. Leave out
+`recovery` if there is no retransmission server. On macOS, use
+`batch_size=1`.
 
 ```python
 from aster_hpo_native import receive_itch
@@ -106,25 +112,60 @@ run = receive_itch(
     session="ASTERTEST1",
     packet_limit=10000,
     timeout_ms=3000,
+    batch_size=8,
+    recovery=("127.0.0.1", 5001),
 )
-print(run["packets"], run["next_sequence"], run["ended"])
+print(run["packets"], run["batches"], run["next_sequence"], run["ended"])
+print(run["gaps"], run["requests"], run["recovered"])
 print(run["result"]["messages"])
 ```
 
-Each call starts at message 1 with empty books. Start the listener before
-the session begins and include the directories. The call releases the Python
-interpreter lock and returns on the packet limit or an end marker. The
-limit counts all received datagrams, including heartbeats and duplicates.
-The timeout applies to each receive. A timeout or gap raises `RuntimeError`.
-A different session or malformed packet raises `ValueError`.
+The call releases the Python interpreter lock. It returns on the packet
+limit or an end marker. The limit counts multicast datagrams, including
+heartbeats and duplicates. A retransmission can supply many messages
+without using another slot in that limit. The `batches` counter counts
+successful multicast reads.
 
-The [MoldUDP64 sequencer](../native/src/moldudp.cpp) advances by message
-count, as specified in [Nasdaq's packet format](https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/moldudp64.pdf).
-If the next expected message is 105 and a packet contains 103 through 107,
-only 105 through 107 reach the book. A packet starting at 108 instead would
-report a gap from 105 through 107. Heartbeats and end markers also expose
-missing messages. The receiver stops at the first gap. It has no automatic
-retransmission or mid-session snapshot support.
+### When to batch
+
+The default of one datagram per read uses `recvmsg`. Linux also accepts
+batch sizes from 2 to 64. The [receiver](../native/src/multicast.cpp)
+uses [`recvmmsg`](https://man7.org/linux/man-pages/man2/recvmmsg.2.html)
+to take the datagrams already queued in the socket. If one packet is
+ready, it returns that packet immediately. If none are ready, `poll`
+waits for input against a deadline. This avoids waiting for a full batch
+on a quiet feed.
+
+Before joining the group, the receiver allocates one 64 KiB slot per
+datagram and prepares the operating system's buffer descriptors. Eight
+slots use 512 KiB for payloads. The kernel copies each datagram into a
+slot. The MoldUDP64 and ITCH parsers read views of those bytes directly,
+without another payload copy. The views expire on the next batch read.
+The book and returned quote arrays own the data they retain.
+
+### How recovery works
+
+The [sequencer](../native/src/moldudp.cpp) tracks message numbers across
+packets. If message 105 is next and a packet contains 103 through 107,
+only 105 through 107 reach the book. If a packet starts at 108, messages
+105 through 107 are missing. A heartbeat or end marker can also reveal
+a gap.
+
+Without a recovery address, the receiver raises `RuntimeError` on the
+first gap. With one, the [recovery client](../native/src/recovery.cpp)
+sends a [MoldUDP64 request](https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/moldudp64.pdf)
+for the missing range over a separate unicast socket. It applies the
+returned prefix, requests any remaining messages and then resumes at 108.
+The waiting packet stays in its multicast slot. The receiver skips
+duplicates and rejects invalid sessions and replies outside the requested
+range.
+
+One gap can span up to 65,534 messages. The client allows two timeout
+retries and shares one `timeout_ms` deadline across the gap. Each ordinary
+multicast read has its own timeout. A timeout or unresolved gap aborts the
+call. No partial book is returned. Recovery pauses multicast processing,
+so a slow reply can cause further loss if the socket buffer fills.
+Mid-session snapshots are unsupported.
 
 ## Measure throughput and latency
 
@@ -163,3 +204,37 @@ setup, final policy liquidation and Python output conversion are outside
 the timers. The file is already cached. Each output directory contains
 `manifest.json`, `report.json` with per-pass results and medians, and
 `runs/*.npy` with one latency in nanoseconds per timed message.
+
+## Compare Linux UDP receivers
+
+Run on Linux with loopback multicast enabled. The benchmark starts its
+own local publisher and retransmission server. Use the same extracted
+file as above and a new output directory per invocation.
+
+```bash
+python -m benchmarks.itch_udp --input results/open.itch \
+  --output results/udp-stress --speed 60 --loss-speed 60 --repeats 12
+python -m benchmarks.itch_udp --input results/open.itch \
+  --output results/udp-original --speed 1 --repeats 2 --batch-size 8 --drop-every 1000
+```
+
+[The comparison](../benchmarks/itch_udp.py) alternates which receiver runs
+first. It checks every quote from both receivers and a recovered replay
+against Python before timing. It checks the final summaries on every
+timed book replay. Each pass uses the same warm-up and one message per
+multicast packet.
+
+| Pass | What it measures |
+| --- | --- |
+| Throughput | Unpaced replay with up to eight outstanding multicast packets. |
+| Latency | Scheduled arrival to completed book and quote processing, including backlog. |
+| Loss | The sender follows the same arrival schedule for both receivers with `--loss-speed 60`. By default it sends as fast as it can. It never waits for receiver feedback. The receiver decodes each packet, counts unique sequence numbers and drains the queue until 10 ms of silence after sending. It skips book updates and recovery so a gap cannot halt the count. |
+| Recovery | The sender withholds every thousandth timed message except the last. A loopback server returns the original frames on request. Latency includes the wait for the next packet to expose the gap. |
+
+The report separates missing packets in the loss test from intentional
+omissions in the recovery test. Check `sent_per_second` alongside the loss
+fraction because the two send rates can differ. `packets_per_batch` is the
+number of datagrams divided by successful reads. It excludes empty calls.
+The `runs` directory contains raw latency samples in message order.
+
+[Linux throughput, loss and latency results](evidence/itch-udp-2026-12-31/README.md)
