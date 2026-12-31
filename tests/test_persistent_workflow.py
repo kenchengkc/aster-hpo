@@ -360,6 +360,20 @@ def test_direct_observations_require_the_in_process_backend(direct_sequence):
         validate_sequence(record, protocol, folder=folder)
 
 
+def _fixture_timings(duration, *, fresh=False):
+    # Real stage durations can exceed a synthetic workflow total on a slow runner.
+    stage = duration / 8
+    return {
+        "workflow_seconds": duration,
+        "backend_setup_seconds": stage,
+        "search_seconds": stage,
+        "audit_seconds": stage,
+        "result_write_seconds": stage,
+        "pool_close_seconds": 0.25 if fresh else 0,
+        "host_cpu_seconds": duration / 2,
+    }
+
+
 def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequence):
     from benchmarks.common import digest
     from benchmarks.persistent_workflow import summarize, validate_summary
@@ -392,7 +406,7 @@ def test_summary_uses_one_subsequent_median_per_independent_sequence(direct_sequ
                     identity["numerical_modules"] = ["numpy", "cupy", "benchmarks.hedging_cuda"]
             for metric in run["metrics"]:
                 metric["backend"] = backend
-            run["timings"].update(workflow_seconds=duration)
+            run["timings"] = _fixture_timings(duration)
         row["timings"].update(
             first_workflow_seconds=durations[0],
             subsequent_workflow_seconds=durations[1:],
@@ -485,8 +499,7 @@ def test_summary_pairs_reused_cpu_and_cuda_with_equal_persistence(tmp_path, dire
                         )
                 for metric in run["metrics"]:
                     metric["backend"] = variant["backend"]
-                run["timings"]["workflow_seconds"] = times[position]
-                run["timings"]["pool_close_seconds"] = 0.25 if fresh else 0
+                run["timings"] = _fixture_timings(times[position], fresh=fresh)
             row["reuse"] = _reuse(row["runs"])
             total = totals[outer] * multiplier
             row["timings"].update(
