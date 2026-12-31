@@ -126,10 +126,14 @@ def replay(quotes, *, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate
     )
 
 
-def replay_orders(events, *, price_index="tree", order_layout="aos"):
+def replay_orders(
+    events, *, price_index="tree", order_layout="aos", pool_capacity=0, price_range=None
+):
     """Match int64 (time_ns, action, id, side, price_ticks, quantity) rows in order.
 
     Actions 1, 2, 3 and 4 submit a limit, submit a market order, cancel and modify.
+    A positive pool_capacity caps the number of simultaneous resting orders.
+    The dense price index requires an inclusive price_range=(low, high) in ticks.
     The input may be memory-mapped. Keep it stable until the call returns.
     """
     if not isinstance(events, np.ndarray) or events.dtype != np.int64:
@@ -138,4 +142,14 @@ def replay_orders(events, *, price_index="tree", order_layout="aos"):
         raise ValueError("events must have shape (n, 6) with at least one row")
     if not events.flags.aligned or not events.flags.c_contiguous:
         raise ValueError("events must be aligned and C-contiguous")
-    return _core._replay_orders(events, price_index, order_layout)
+    if isinstance(pool_capacity, bool) or not isinstance(pool_capacity, Integral):
+        raise TypeError("pool_capacity must be an integer")
+    if pool_capacity < 0:
+        raise ValueError("pool_capacity must be nonnegative")
+    if price_range is not None:
+        if not isinstance(price_range, tuple) or len(price_range) != 2:
+            raise TypeError("price_range must be a (low, high) tuple")
+        if any(isinstance(p, bool) or not isinstance(p, Integral) for p in price_range):
+            raise TypeError("price_range must contain integer ticks")
+        price_range = tuple(map(int, price_range))
+    return _core._replay_orders(events, price_index, order_layout, int(pool_capacity), price_range)

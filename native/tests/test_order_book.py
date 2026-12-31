@@ -1,5 +1,7 @@
 """Hand-checked executions and differential tests for every native book layout."""
 
+from itertools import product
+
 import numpy as np
 import pytest
 
@@ -132,16 +134,84 @@ def test_mapped_tape_all_layouts_and_quote_replay(tmp_path):
     tape = np.load(tmp_path / "orders.npy", mmap_mode="r")
     expected = reference_book(events)
     assert len(expected["fills"]) > 500 and len(expected["resting"]) > 10
-    for price_index in ("tree", "flat"):
-        for order_layout in ("aos", "soa"):
-            actual = replay_orders(tape, price_index=price_index, order_layout=order_layout)
-            assert actual.keys() == expected.keys()
-            for name, array in actual.items():
-                np.testing.assert_array_equal(array, expected[name], strict=True)
-            assert replay(actual["quotes"], delay_ns=2) == reference_replay(
-                expected["quotes"], delay_ns=2
-            )
+    policy = reference_replay(expected["quotes"], delay_ns=2)
+    for index, layout, capacity in product(("tree", "flat", "dense"), ("aos", "soa"), (0, 89)):
+        actual = replay_orders(
+            tape,
+            price_index=index,
+            order_layout=layout,
+            pool_capacity=capacity,
+            price_range=(94, 106) if index == "dense" else None,
+        )
+        assert actual.keys() == expected.keys()
+        for name, array in actual.items():
+            np.testing.assert_array_equal(array, expected[name], strict=True)
+        assert replay(actual["quotes"], delay_ns=2) == policy
     np.testing.assert_array_equal(tape, events)
+
+
+def test_dense_ladder_sparse_prices_and_boundary_ticks():
+    from aster_hpo_native import replay_orders
+
+    high = 10**12
+    low = high - 1024
+    events = np.array(
+        [
+            [0, LIMIT, 1, 1, low, 2],
+            [0, LIMIT, 2, 1, low + 63, 2],
+            [0, LIMIT, 3, 1, low + 64, 2],
+            [0, LIMIT, 4, -1, high, 2],
+            [0, LIMIT, 5, -1, high - 63, 2],
+            [0, LIMIT, 6, -1, high - 64, 2],
+            [1, CANCEL, 2, 0, 0, 0],
+            [2, MODIFY, 6, 0, high - 512, 2],
+            [3, MARKET, 7, -1, 0, 2],
+            [4, MARKET, 8, 1, 0, 4],
+            [5, LIMIT, 9, 1, low + 64, 1],
+        ],
+        dtype=np.int64,
+    )
+    actual = replay_orders(events, price_index="dense", price_range=(low, high), pool_capacity=6)
+    for key, expected in reference_book(events).items():
+        np.testing.assert_array_equal(actual[key], expected, strict=True)
+
+
+@pytest.mark.parametrize("index", ["tree", "flat", "dense"])
+def test_pool_limits_resting_orders_only(index):
+    from aster_hpo_native import replay_orders
+
+    options = dict(
+        price_index=index, pool_capacity=1, price_range=(7, 7) if index == "dense" else None
+    )
+    events = np.array(
+        [
+            [0, LIMIT, 1, -1, 7, 3],
+            [1, MARKET, 2, 1, 0, 1],
+            [2, LIMIT, 3, 1, 7, 4],  # Remainder reuses the maker's slot.
+            [3, MODIFY, 3, 0, 7, 5],
+            [4, CANCEL, 3, 0, 0, 0],
+            [5, LIMIT, 1, 1, 7, 1],
+            [6, LIMIT, 2, 1, 7, 1],  # Needs a second slot at the same price.
+        ],
+        dtype=np.int64,
+    )
+    actual = replay_orders(events[:-1], **options)
+    for key, expected in reference_book(events[:-1]).items():
+        np.testing.assert_array_equal(actual[key], expected, strict=True)
+    with pytest.raises(ValueError):
+        replay_orders(events, **options)
+
+
+@pytest.mark.parametrize("action,side,price", [(LIMIT, 1, 9), (MODIFY, 0, 21)])
+def test_dense_rejects_out_of_range_prices(action, side, price):
+    from aster_hpo_native import replay_orders
+
+    events = np.array(
+        [[0, LIMIT, 1, 1, 10, 1], [1, action, 1 if action == MODIFY else 2, side, price, 1]],
+        dtype=np.int64,
+    )
+    with pytest.raises(ValueError):
+        replay_orders(events, price_index="dense", price_range=(10, 20))
 
 
 @pytest.mark.parametrize(
@@ -203,3 +273,26 @@ def test_invalid_layout(options):
 
     with pytest.raises(ValueError):
         replay_orders(np.array([[0, LIMIT, 1, 1, 10, 1]], dtype=np.int64), **options)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"price_index": "dense"},
+        {"price_index": "dense", "price_range": (0, 10)},
+        {"price_index": "dense", "price_range": (11, 10)},
+        {"price_index": "dense", "price_range": (1, 2**20 + 1)},
+        {"price_index": "dense", "price_range": (10**12, 10**12 + 1)},
+        {"price_index": "dense", "price_range": (1, 10.0)},
+        {"price_range": (1, 10)},
+        {"pool_capacity": -1},
+        {"pool_capacity": True},
+        {"pool_capacity": 2.0},
+    ],
+)
+def test_invalid_pool_or_price_range(options):
+    from aster_hpo_native import replay_orders
+
+    price = max(10, options.get("price_range", (1, 10))[0])
+    with pytest.raises((TypeError, ValueError)):
+        replay_orders(np.array([[0, LIMIT, 1, 1, price, 1]], dtype=np.int64), **options)

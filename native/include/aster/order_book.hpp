@@ -2,6 +2,7 @@
 
 #include "aster/replay.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -12,8 +13,18 @@ namespace aster {
 
 enum class Action : std::int64_t { limit = 1, market = 2, cancel = 3, modify = 4 };
 enum class Side : std::int64_t { sell = -1, none = 0, buy = 1 };
-enum class PriceIndex { tree, flat };
+enum class PriceIndex { tree, flat, dense };
 enum class OrderLayout { aos, soa };
+
+struct PriceRange {
+    std::int64_t low, high;
+};
+
+struct BookOptions {
+    // Zero grows dynamically. A positive limit counts simultaneous resting orders.
+    std::size_t pool_capacity = 0;
+    std::optional<PriceRange> price_range; // Required only for a dense ladder.
+};
 
 struct OrderEvent {
     std::int64_t timestamp_ns;
@@ -51,6 +62,7 @@ public:
 };
 
 std::unique_ptr<OrderBook> make_order_book(PriceIndex prices = PriceIndex::tree,
-                                          OrderLayout orders = OrderLayout::aos);
+                                          OrderLayout orders = OrderLayout::aos,
+                                          BookOptions options = {});
 
 } // namespace aster

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(aster_native VERSION 0.4.0 LANGUAGES CXX)
+project(aster_native VERSION 0.5.0 LANGUAGES CXX)
 
 option(ASTER_BUILD_PYTHON "Build the optional Python companion" OFF)
 option(ASTER_BUILD_TESTS "Build native correctness tests" ON)
@@ -7,7 +7,7 @@ option(ASTER_BUILD_BENCHMARKS "Build standalone native benchmarks" ON)
 option(ASTER_ENABLE_SANITIZERS "Enable address and undefined behavior checks" OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(aster_accounting STATIC src/accounting.cpp src/order_book.cpp src/replay.cpp src/training.cpp)
+add_library(aster_accounting STATIC src/accounting.cpp src/cpu_counters.cpp src/order_book.cpp src/replay.cpp src/training.cpp)
 target_include_directories(aster_accounting PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(aster_accounting PUBLIC cxx_std_20)
 set_target_properties(aster_accounting PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -41,6 +41,9 @@ if(ASTER_BUILD_TESTS)
   add_executable(accounting_tests tests/test_accounting.cpp)
   target_link_libraries(accounting_tests PRIVATE aster_accounting)
   add_test(NAME accounting COMMAND accounting_tests)
+  add_executable(cpu_counters_tests tests/test_cpu_counters.cpp)
+  target_link_libraries(cpu_counters_tests PRIVATE aster_accounting)
+  add_test(NAME cpu_counters COMMAND cpu_counters_tests)
   add_executable(order_book_tests tests/test_order_book.cpp)
   target_link_libraries(order_book_tests PRIVATE aster_accounting)
   add_test(NAME order_book COMMAND order_book_tests)
@@ -69,9 +72,11 @@ if(ASTER_BUILD_PYTHON)
   nanobind_add_module(_core NB_STATIC src/bindings.cpp src/order_bindings.cpp)
   target_link_libraries(_core PRIVATE aster_accounting)
   # Embed the exact native source revision even when a wheel is built from an sdist.
-  set(ASTER_SOURCE_FILES CMakeLists.txt include/aster/accounting.hpp include/aster/order_book.hpp
+  set(ASTER_SOURCE_FILES CMakeLists.txt include/aster/accounting.hpp include/aster/cpu_counters.hpp
+                         include/aster/order_book.hpp
                          include/aster/replay.hpp include/aster/training.hpp
-                         src/accounting.cpp src/bindings.cpp src/order_bindings.cpp
+                         src/accounting.cpp src/bindings.cpp src/cpu_counters.cpp
+                         src/order_bindings.cpp
                          src/order_book.cpp src/replay.cpp src/training.cpp)
   set(ASTER_SOURCE_HASHES "")
   foreach(source IN LISTS ASTER_SOURCE_FILES)
