@@ -101,9 +101,28 @@ def default_protocol(*, include_native=False):
     return protocol
 
 
-def _freeze_protocol(*, include_native, smoke, long_series=False):
-    protocol = default_protocol(include_native=include_native or long_series)
-    if long_series:
+def _freeze_protocol(*, include_native, smoke, experiment="standard"):
+    if experiment not in ("standard", "long_series", "batch_sweep"):
+        raise ValueError("Unknown repeated search experiment")
+    include_native = include_native or experiment != "standard"
+    protocol = default_protocol(include_native=include_native)
+    if experiment == "batch_sweep":
+        protocol["kind"] = "Training batch size comparison"
+        protocol["sequence_roots"] = [51000, 52000, 53000]
+        protocol["markets"] = {
+            f"paths-{n}": {
+                **protocol["markets"]["tiny"],
+                "batch_paths": n,
+                "evaluation_paths": 8192,
+            }
+            for n in (128, 256, 512, 513, 768, 1024, 2048, 4096)
+        }
+        protocol["variants"] = [
+            {"mode": "reused_pool", "backend": "native", "workers": 4},
+            {"mode": "direct", "backend": "cuda", "workers": 1},
+            {"mode": "reused_pool", "backend": "cuda", "workers": 1},
+        ]
+    elif experiment == "long_series":
         protocol["kind"] = "Twenty consecutive small hedging searches"
         protocol["workflow_offsets"] = list(range(20))
         protocol["markets"] = {"tiny": protocol["markets"]["tiny"]}
@@ -122,7 +141,7 @@ def _freeze_protocol(*, include_native, smoke, long_series=False):
         protocol["audit_replications"] = 2
         for market in protocol["markets"].values():
             market["epochs"] = 1
-    if include_native or long_series:
+    if include_native:
         from .hedging import native_training_identity
 
         protocol["native"] = native_training_identity()
@@ -691,7 +710,7 @@ def _quality(reference, candidate, protocol):
 
 
 def summarize(records, protocol):
-    """Pair outer sequences before ratios; never pool the six subsequent positions."""
+    """Compute ratios by sequence before aggregating across seeds."""
     index = {}
     for record in records:
         job = record["job"]
@@ -705,7 +724,7 @@ def summarize(records, protocol):
         raise ValueError("Missing or unpaired frozen sequence records")
     comparisons = []
     variants = [_variant(variant) for variant in protocol["variants"]]
-    reference_name = "direct-numpy-w1"
+    reference_name = variants[0]
     comparisons_to_make = [(reference_name, name) for name in variants if name != reference_name]
     # Compare each CPU trainer with CUDA under the same process lifetime.
     for variant in protocol["variants"]:
@@ -871,11 +890,11 @@ def report(output):
             )
 
 
-def run(output, *, progress=False, include_native=False, smoke=False, long_series=False):
+def run(output, *, progress=False, include_native=False, smoke=False, experiment="standard"):
     # Do not resolve a symlink away before the exclusive destination check.
     output = Path(output).absolute()
     output.mkdir(parents=True, exist_ok=False)
-    protocol = _freeze_protocol(include_native=include_native, smoke=smoke, long_series=long_series)
+    protocol = _freeze_protocol(include_native=include_native, smoke=smoke, experiment=experiment)
     source = source_identity()
     jobs = build_jobs(protocol)
     write_json(
@@ -960,11 +979,22 @@ def main(argv=None):
     execute = commands.add_parser("run")
     execute.add_argument("--output", type=Path, required=True)
     execute.add_argument("--include-native", action="store_true", help="also run the C++ trainer")
-    execute.add_argument(
+    mode = execute.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--batch-sweep",
+        action="store_const",
+        dest="experiment",
+        const="batch_sweep",
+        help="compare shared C++ workers with direct and shared CUDA at eight batch sizes",
+    )
+    mode.add_argument(
         "--long-series",
-        action="store_true",
+        action="store_const",
+        dest="experiment",
+        const="long_series",
         help="20 small searches per sequence with NumPy, C++ and CUDA",
     )
+    execute.set_defaults(experiment="standard")
     execute.add_argument("--smoke", action="store_true", help="short validation run only")
     render = commands.add_parser("report", help="verify saved results and print matched timings")
     render.add_argument("output", type=Path)
@@ -982,7 +1012,7 @@ def main(argv=None):
                 progress=True,
                 include_native=args.include_native,
                 smoke=args.smoke,
-                long_series=args.long_series,
+                experiment=args.experiment,
             )
             print(f"Saved repeated workflow comparison: {args.output.absolute()}")
     except (

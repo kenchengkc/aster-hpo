@@ -1,5 +1,7 @@
 """Regressions for offline reporting of the archived A100 campaign timings."""
 
+import gzip
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -55,12 +57,17 @@ def test_duplicate_metric_cannot_overwrite_an_observation(evidence):
         render_report(manifest, [bad, *records[1:]])
 
 
-def test_twenty_search_archive(tmp_path, capsys):
-    import gzip
-
+@pytest.mark.parametrize(
+    "experiment, expected, winners",
+    [
+        ("series", "15 sequences, 300 workflows, 5700 evaluations", "60/60"),
+        ("sweep", "72 sequences, 216 workflows, 4104 evaluations", "9/9"),
+    ],
+)
+def test_persistent_archive(tmp_path, capsys, experiment, expected, winners):
     from benchmarks.persistent_workflow import report
 
-    folder = EVIDENCE.parent / "a100-followup-2026-12-31" / "series"
+    folder = EVIDENCE.parent / "a100-followup-2026-12-31" / experiment
     for name in ("manifest.json", "summary.json"):
         (tmp_path / name).write_bytes((folder / name).read_bytes())
     (tmp_path / "records.json").write_bytes(
@@ -68,7 +75,31 @@ def test_twenty_search_archive(tmp_path, capsys):
     )
     report(tmp_path)
     rendered = capsys.readouterr().out
-    assert "15 sequences, 300 workflows, 5700 evaluations" in rendered
-    assert "runs 2 through 20" in rendered
+    assert expected in rendered
+    if experiment == "series":
+        assert "runs 2 through 20" in rendered
+    else:
+        assert "paths-512" in rendered and "paths-513" in rendered
     assert "reused_pool-native-w4 / reused_pool-cuda-w1" in rendered
-    assert "winners 60/60" in rendered
+    pairs = [line for line in rendered.splitlines() if " winners " in line]
+    assert len(pairs) == (7 if experiment == "series" else 24)
+    assert all(line.endswith(f"winners {winners}") for line in pairs)
+
+
+@pytest.mark.parametrize(
+    "experiment, folder", [("long_series", "series"), ("batch_sweep", "sweep")]
+)
+def test_followup_protocol_matches_archived_jobs(experiment, folder, monkeypatch):
+    from benchmarks import hedging
+    from benchmarks import persistent_workflow as study
+
+    archive = study.ROOT / "docs/evidence/a100-followup-2026-12-31" / folder
+    manifest = read_json(archive / "manifest.json")
+    frozen = manifest["protocol"]
+    monkeypatch.setattr(hedging, "native_training_identity", lambda: frozen["native"])
+    monkeypatch.setattr(
+        subprocess, "check_output", lambda *a, **kw: json.dumps(frozen["cuda_device"])
+    )
+    protocol = study._freeze_protocol(include_native=False, smoke=False, experiment=experiment)
+    assert protocol == frozen
+    assert study.build_jobs(protocol) == manifest["jobs"]

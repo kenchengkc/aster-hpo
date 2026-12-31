@@ -18,9 +18,9 @@ questions guide future experiments and runtime work.
 
 ## Runtime and hardware
 
-- Extend the [three-search comparison](docs/evidence/persistent-2026-12-31/README.md)
-  to longer series. Measure when lower CUDA latency offsets the cost of starting
-  a GPU worker on small batches.
+- Use the [A100 batch measurements](docs/evidence/a100-followup-2026-12-31/README.md)
+  to estimate CPU and CUDA costs. Test backend selection on new seeds and
+  batch sizes, including the change in CUDA execution above 512 paths.
 - Profile larger batches before extending [CUDA fusion](docs/CUDA_WORKFLOW.md).
   Check numerical agreement and total search and audit time on more hardware.
 - Account for CPU time outside the objective and for interrupted attempts

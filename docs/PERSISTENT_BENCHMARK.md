@@ -4,6 +4,10 @@ The [December 2026 results](evidence/persistent-2026-12-31/README.md) compare
 NumPy, C++ and CUDA on one A100 host. The saved records let you check every
 timing and winner locally without renting a GPU.
 
+The [follow-up measurements](evidence/a100-followup-2026-12-31/README.md)
+extend the small workload to 20 searches and test eight training batch sizes.
+The fastest backend changed between 512 and 513 training paths.
+
 ## Run the A100 study
 
 Use one full NVIDIA A100 with at least four available CPU cores. Eight or more

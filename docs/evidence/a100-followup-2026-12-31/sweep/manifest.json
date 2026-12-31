@@ -1,0 +1,925 @@
+{
+  "schema_version": 1,
+  "frozen_at": "2026-12-31T15:25:53.234371+00:00",
+  "protocol": {
+    "schema_version": 1,
+    "kind": "Training batch size comparison",
+    "markets": {
+      "paths-128": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 128,
+        "evaluation_paths": 8192
+      },
+      "paths-256": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 256,
+        "evaluation_paths": 8192
+      },
+      "paths-512": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 512,
+        "evaluation_paths": 8192
+      },
+      "paths-513": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 513,
+        "evaluation_paths": 8192
+      },
+      "paths-768": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 768,
+        "evaluation_paths": 8192
+      },
+      "paths-1024": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 1024,
+        "evaluation_paths": 8192
+      },
+      "paths-2048": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 2048,
+        "evaluation_paths": 8192
+      },
+      "paths-4096": {
+        "spot": 1.0,
+        "strike": 1.0,
+        "volatility": 0.2,
+        "maturity": 1.0,
+        "steps": 12,
+        "transaction_cost": 0.001,
+        "epochs": 64,
+        "batch_paths": 4096,
+        "evaluation_paths": 8192
+      }
+    },
+    "sequence_roots": [
+      51000,
+      52000,
+      53000
+    ],
+    "workflow_offsets": [
+      0,
+      1,
+      2
+    ],
+    "candidate_pool_seed_policy": "Fixed candidate pool from sequence root; each fresh workflow uses study seed root plus offset for new training/search/audit seeds and fresh journals",
+    "variants": [
+      {
+        "mode": "reused_pool",
+        "backend": "native",
+        "workers": 4
+      },
+      {
+        "mode": "direct",
+        "backend": "cuda",
+        "workers": 1
+      },
+      {
+        "mode": "reused_pool",
+        "backend": "cuda",
+        "workers": 1
+      }
+    ],
+    "count": 4,
+    "checkpoints": [
+      4
+    ],
+    "audit_replications": 3,
+    "threads_per_worker": 1,
+    "closeness": {
+      "rtol": 1e-06,
+      "atol": 1e-08
+    },
+    "warmup_objective_calls": 0,
+    "cache_scope": "No objective warmup or cache purge. Shared compiler and disk caches are retained; a fresh process does not imply an empty compiler cache. Direct CUDA in one interpreter already retains its CUDA context and process caches.",
+    "interpretation": "Each sequence contributes one independent timing sample per workload and variant. Compare the first run, later runs, and total time through shutdown.",
+    "native": {
+      "version": "0.2.0",
+      "build": {
+        "compiler": "13.3.0",
+        "build_type": "Release",
+        "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+        "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/training.hpp,src/accounting.cpp,src/bindings.cpp,src/training.cpp",
+        "source_sha256": "aa7d5d2f3d5366f6365c9b4b56b244c2a5aad9026d51104aa467a8d23c4956d5",
+        "precision": "float64",
+        "fp_contract": "off",
+        "training_math": "C++ standard library"
+      },
+      "binary_sha256": "10570301253e1b8f7b822dcd1c75f620d2733e61624c707aa0831f04d4977894",
+      "wrapper_sha256": "3b67f089eb7929e6c3a330c13eae587054bcd6a3e79fcd084f8f609eeeef3847"
+    },
+    "cuda_device": {
+      "backend": "cuda",
+      "cupy_version": "14.3.0",
+      "numpy_version": "2.6.0",
+      "cuda_runtime_version": 13050,
+      "cuda_driver_version": 13030,
+      "device_id": 0,
+      "device_name": "NVIDIA A100-PCIE-40GB",
+      "compute_capability": "8.0"
+    }
+  },
+  "protocol_sha256": "ae16a2784182dcc96b384d72fc664e40bc670fa0362601bb2539242438455dd0",
+  "source": {
+    "sha256": "3a7ffb0c8c0ef3a39ba5c45edf9431539665fa2acd4bc9b8a1ea99a3017aa9d6",
+    "files": {
+      "benchmarks/__init__.py": "aafc3754aef47cc1bca13e9cd748513796585bc932ad23dea191cec8fa9432a4",
+      "benchmarks/analysis.py": "7332e500ce8639fab3f34578319e54ca26f7dab879326fbb2bcdbc8a815851f2",
+      "benchmarks/common.py": "de4df4fce739090619d6708bd015c5b86051ccf6ec71b7c0fa608dabf0092e8e",
+      "benchmarks/cpu_training.py": "8e3eed7f146326b328b6b7aca684ad5c1b13a92aab87e8be75401e248701957a",
+      "benchmarks/cpu_training_step.py": "2c0d58a0b1855abf7f7161d533c372b622769b5e9def4ff4c8b9eb8783c656f1",
+      "benchmarks/cuda_workflow.py": "a0a48975819c7167a50f05a24dfa7ac1d74e46f35d762c11cfcc72900533579c",
+      "benchmarks/diagnostics.py": "768d0aedbb78a0627d62b0a8c189f31f746a59ec64ef525db6656a97af07f8fd",
+      "benchmarks/financial_report.py": "031d6fc7a3d2abeba2da2499035aa8c8fc9518592f052ef8e06a5e42e8c4ff49",
+      "benchmarks/hedging.py": "aa5226d50031105963581bbc536a09d2334c85b2934bb07db03417d450213e05",
+      "benchmarks/hedging_cuda.py": "f22ddb62a29fb8d9f528adbea1d6ec2ffa3e820fb802b1a0ade8de41712459fa",
+      "benchmarks/hedging_cuda_fused.py": "961e5096e1fa8b13d866fd2b3bf6bfbc77bbdd9abbbe58c7a947c7ce5571a86d",
+      "benchmarks/hedging_numpy_reuse.py": "7a174bf588dd46cecdb53cc2041e8891bda01e8075194bf0af6bcd280684f9a8",
+      "benchmarks/matched.py": "3cf50ff2ccf1b4613a2b52271cb0e51e737392ca0ef2eb194f25b95547220889",
+      "benchmarks/native_performance.py": "01073803bb1d4cc69ac2fcc61e40298289186d188f4dc70c83b91fb424599ede",
+      "benchmarks/persistent_workflow.py": "3159eccc8fd256e037d6335dc137ade40dccc86fefbc5e40313515101e963feb",
+      "benchmarks/protocol.py": "dad4756634b9431f5327e51722dc12ef4a501e4dc0d21a4c889810de08d97dbb",
+      "benchmarks/selection_analysis.py": "0557f92cd4f2b795ac6678724fbde3eb0346083382dc112c0a2a56d1ff563386",
+      "benchmarks/study.py": "7ac308d27eebdc32752092434c94c67f0d223fad2b7a7bb4617541f8424183cd",
+      "benchmarks/study_plots.py": "4d49d4a985ab7544c568736abb7d506072041f6117511c1b343867ef763ad264",
+      "benchmarks/synthetic.py": "d513bcb432acde0d56ef94bda9c1114ebe62594ed4ecf862cb74cf095118021e",
+      "benchmarks/workflow_records.py": "937b06e6b89bbdcac2731a89887710a7eb862b78f2f44c128316ca370bcf38bf",
+      "benchmarks/workflow_report.py": "7240db6ce21d74308682bc1ec1d96c047b4954eab4b350164b86a8c8ca39ee86",
+      "cuda/CMakeLists.txt": "2035e23ae3ab670a308e9b756ff58a2b91e855033be55604c696f8cd2419386c",
+      "cuda/build_metadata.hpp.in": "c67d1f632f5e3ddc048091c7b7e4f74b3915a8dadef803f3d0441404603922c7",
+      "cuda/hedge_accounting.cu": "4088bab5d24887fb13383fe220982e891e6b190b70c3359442f5cf22f86c109b",
+      "cuda/include/accounting_kernel.cuh": "7d190f977165979e3b6e71fe68dcd007091b4562012176a8612281103f434f46",
+      "cuda/include/comparison.hpp": "27d9af3d5168a2ee7a8476b984bfb814b3b8b28d38d8b40a25b6445ff3c718d3",
+      "cuda/include/hedging_training.cuh": "442941b492ad51979f9c1092985c7159488c0bc5db5fcc2f914f095b854cf4df",
+      "cuda/tests/test_comparison.cpp": "abdf44a6b7b4fdbf80dd9d199a55ee31a3b5685af884cf85a9a97d81f3ec74ec",
+      "native/CMakeLists.txt": "692c2d5c1cb768eb71ac6333e7132c4419f07c4e4abe48760879bd8835093b0b",
+      "native/benchmarks/accounting_bench.cpp": "efe7cc6d4c353c21dbe8bb02e3e776c10691ab1d98f0cc22f376a5faf0cc684c",
+      "native/include/aster/accounting.hpp": "dc5396220dc31a9eb5b92fb305d1c8f77df6a849f503936a6f0107f19ef2a37b",
+      "native/include/aster/training.hpp": "1a50f7f8015ce93e4f072341cf8dfd95bc9984809381c0ff4bea1f07803946cf",
+      "native/pyproject.toml": "a01148291fe48d03a8ba519b431e440f0a01d2a03344511061e8aa96d437af61",
+      "native/python/aster_hpo_native/__init__.py": "3b67f089eb7929e6c3a330c13eae587054bcd6a3e79fcd084f8f609eeeef3847",
+      "native/src/accounting.cpp": "b560f92c32c12cc3f7082370d76a7f5cc78f294e709de0cebcd8b01e9ca36025",
+      "native/src/bindings.cpp": "8eb67df7ccddf8d0b60eac53c1d96f7b59959f8e8339d10024b2f32659babb62",
+      "native/src/training.cpp": "2ec58db7807a04cc3a98a94ce65956d3a24cc7914143f1fa5017b196558abfba",
+      "native/tests/test_accounting.cpp": "65e957bc8382180beacc1055c17c2103b3c3fb7963ff934000c7ce18080da4f4",
+      "native/tests/test_training.cpp": "dc3b8759da1792dfb126d7b06acb2d19c59a25dabdfb1df0d288c729d18eb8ab",
+      "pyproject.toml": "6da7696dc4294851abaacfdff9d0e6c96b1f301f2d168cd8f46b10fab6b95f64",
+      "src/aster_hpo/__init__.py": "7136369c73f06b7db987978ca7cec906b147561fe10b086db7b5c29569a88a95",
+      "src/aster_hpo/_version.py": "56b5e91c3bb77ab933c25fd65eba883419bdc5691cc94cb9dc840e8f4e3674eb",
+      "src/aster_hpo/control.py": "f4abde14d76ad5e198e7aa11de45ad0063b903c1388c600b2186801de6d63324",
+      "src/aster_hpo/core.py": "5019d59e44c34fa679c7a460e869651f19a045222fdab88ad6347e71820d5c36",
+      "src/aster_hpo/runtime.py": "59f13b3c6c1850fd5af4eda0f5a970b73cc2b1cd8a24f0fb19953d1b7d5034ba",
+      "src/aster_hpo/schedulers.py": "814894e5d5d802850baf0addc12120d83e766bb9802b25b5453df7f96c19ab40",
+      "src/aster_hpo/selection.py": "d2bc1992c1e32242046731c45f121c0e29d9025474aae788193fd8483e3e0206",
+      "src/aster_hpo/space.py": "f00ea59ff5a238ce0b5e10722379f25711335cd96a786708e3af8e07345042d1",
+      "src/aster_hpo/storage.py": "e0ec034e69b3e56d73c737b590099201a6fbb8101ccbc5595cdb3be4512a86a6",
+      "src/aster_hpo/workers.py": "fa27c1f1257ff8a11192609d450a1c67ca9a17fefe1c4b67341186e7b6813725"
+    }
+  },
+  "environment": {
+    "revision": null,
+    "dirty": null,
+    "python": "3.12.3",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 64,
+    "cpu_model": "x86_64",
+    "dependencies": {
+      "aster-hpo": "0.3.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2",
+      "threadpoolctl": "3.8.0",
+      "cupy-cuda13x": "14.3.0"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    },
+    "backend_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "VECLIB_MAXIMUM_THREADS": null,
+      "NUMEXPR_NUM_THREADS": null,
+      "CUDA_VISIBLE_DEVICES": null,
+      "CUDA_DEVICE_ORDER": null,
+      "CUDA_HOME": "/usr/local/cuda",
+      "CUDA_PATH": null,
+      "CUPY_CACHE_DIR": null,
+      "CUPY_ACCELERATORS": null,
+      "CUPY_CUDA_COMPILE_WITH_DEBUG": null,
+      "CUPY_CACHE_IN_MEMORY": null,
+      "CUDA_CACHE_PATH": null,
+      "CUDA_CACHE_DISABLE": null
+    },
+    "cupy_disk_cache": {
+      "path": "/root/.cupy/kernel_cache",
+      "exists": true,
+      "files_at_snapshot": 73,
+      "scope": "Inherited shared disk cache, possibly populated by correctness validation"
+    },
+    "executable": "/workspace/aster-7a7fbf0/.venv/bin/python"
+  },
+  "jobs": [
+    {
+      "id": "paths-128-51000-direct-cuda-w1",
+      "workload": "paths-128",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-256-51000-direct-cuda-w1",
+      "workload": "paths-256",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-512-51000-direct-cuda-w1",
+      "workload": "paths-512",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-513-51000-direct-cuda-w1",
+      "workload": "paths-513",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-768-51000-direct-cuda-w1",
+      "workload": "paths-768",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-1024-51000-direct-cuda-w1",
+      "workload": "paths-1024",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-2048-51000-direct-cuda-w1",
+      "workload": "paths-2048",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-4096-51000-direct-cuda-w1",
+      "workload": "paths-4096",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-128-51000-reused_pool-cuda-w1",
+      "workload": "paths-128",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-256-51000-reused_pool-cuda-w1",
+      "workload": "paths-256",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-512-51000-reused_pool-cuda-w1",
+      "workload": "paths-512",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-513-51000-reused_pool-cuda-w1",
+      "workload": "paths-513",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-768-51000-reused_pool-cuda-w1",
+      "workload": "paths-768",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-1024-51000-reused_pool-cuda-w1",
+      "workload": "paths-1024",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-2048-51000-reused_pool-cuda-w1",
+      "workload": "paths-2048",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-4096-51000-reused_pool-cuda-w1",
+      "workload": "paths-4096",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-128-51000-reused_pool-native-w4",
+      "workload": "paths-128",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-256-51000-reused_pool-native-w4",
+      "workload": "paths-256",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-512-51000-reused_pool-native-w4",
+      "workload": "paths-512",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-513-51000-reused_pool-native-w4",
+      "workload": "paths-513",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-768-51000-reused_pool-native-w4",
+      "workload": "paths-768",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-1024-51000-reused_pool-native-w4",
+      "workload": "paths-1024",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-2048-51000-reused_pool-native-w4",
+      "workload": "paths-2048",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-4096-51000-reused_pool-native-w4",
+      "workload": "paths-4096",
+      "root_seed": 51000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-128-52000-reused_pool-cuda-w1",
+      "workload": "paths-128",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-256-52000-reused_pool-cuda-w1",
+      "workload": "paths-256",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-512-52000-reused_pool-cuda-w1",
+      "workload": "paths-512",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-513-52000-reused_pool-cuda-w1",
+      "workload": "paths-513",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-768-52000-reused_pool-cuda-w1",
+      "workload": "paths-768",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-1024-52000-reused_pool-cuda-w1",
+      "workload": "paths-1024",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-2048-52000-reused_pool-cuda-w1",
+      "workload": "paths-2048",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-4096-52000-reused_pool-cuda-w1",
+      "workload": "paths-4096",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-128-52000-direct-cuda-w1",
+      "workload": "paths-128",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-256-52000-direct-cuda-w1",
+      "workload": "paths-256",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-512-52000-direct-cuda-w1",
+      "workload": "paths-512",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-513-52000-direct-cuda-w1",
+      "workload": "paths-513",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-768-52000-direct-cuda-w1",
+      "workload": "paths-768",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-1024-52000-direct-cuda-w1",
+      "workload": "paths-1024",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-2048-52000-direct-cuda-w1",
+      "workload": "paths-2048",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-4096-52000-direct-cuda-w1",
+      "workload": "paths-4096",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-128-52000-reused_pool-native-w4",
+      "workload": "paths-128",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-256-52000-reused_pool-native-w4",
+      "workload": "paths-256",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-512-52000-reused_pool-native-w4",
+      "workload": "paths-512",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-513-52000-reused_pool-native-w4",
+      "workload": "paths-513",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-768-52000-reused_pool-native-w4",
+      "workload": "paths-768",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-1024-52000-reused_pool-native-w4",
+      "workload": "paths-1024",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-2048-52000-reused_pool-native-w4",
+      "workload": "paths-2048",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-4096-52000-reused_pool-native-w4",
+      "workload": "paths-4096",
+      "root_seed": 52000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-128-53000-reused_pool-cuda-w1",
+      "workload": "paths-128",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-256-53000-reused_pool-cuda-w1",
+      "workload": "paths-256",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-512-53000-reused_pool-cuda-w1",
+      "workload": "paths-512",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-513-53000-reused_pool-cuda-w1",
+      "workload": "paths-513",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-768-53000-reused_pool-cuda-w1",
+      "workload": "paths-768",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-1024-53000-reused_pool-cuda-w1",
+      "workload": "paths-1024",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-2048-53000-reused_pool-cuda-w1",
+      "workload": "paths-2048",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-4096-53000-reused_pool-cuda-w1",
+      "workload": "paths-4096",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-128-53000-reused_pool-native-w4",
+      "workload": "paths-128",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-256-53000-reused_pool-native-w4",
+      "workload": "paths-256",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-512-53000-reused_pool-native-w4",
+      "workload": "paths-512",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-513-53000-reused_pool-native-w4",
+      "workload": "paths-513",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-768-53000-reused_pool-native-w4",
+      "workload": "paths-768",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-1024-53000-reused_pool-native-w4",
+      "workload": "paths-1024",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-2048-53000-reused_pool-native-w4",
+      "workload": "paths-2048",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-4096-53000-reused_pool-native-w4",
+      "workload": "paths-4096",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "reused_pool",
+      "backend": "native",
+      "workers": 4
+    },
+    {
+      "id": "paths-128-53000-direct-cuda-w1",
+      "workload": "paths-128",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-256-53000-direct-cuda-w1",
+      "workload": "paths-256",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-512-53000-direct-cuda-w1",
+      "workload": "paths-512",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-513-53000-direct-cuda-w1",
+      "workload": "paths-513",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-768-53000-direct-cuda-w1",
+      "workload": "paths-768",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-1024-53000-direct-cuda-w1",
+      "workload": "paths-1024",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-2048-53000-direct-cuda-w1",
+      "workload": "paths-2048",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    },
+    {
+      "id": "paths-4096-53000-direct-cuda-w1",
+      "workload": "paths-4096",
+      "root_seed": 53000,
+      "scheduler": "full",
+      "mode": "direct",
+      "backend": "cuda",
+      "workers": 1
+    }
+  ],
+  "child_thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1"
+  },
+  "timing": "Protocol, source hashes, job order and environment frozen before sequences"
+}
