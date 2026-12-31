@@ -4,8 +4,8 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "aster-hpo-native"
-version = "0.2.0"
-description = "Optional C++20 hedge accounting and training kernels for Aster"
+version = "0.3.0"
+description = "C++20 market replay, hedge accounting and training for Aster"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

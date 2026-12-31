@@ -1,4 +1,4 @@
-# Optional C++ library for hedging
+# C++ market replay and hedging
 
 This C++20 library calculates profit and loss, trading costs, and turnover in
 64-bit floating point. Use `hedge_pnl` for a batch of price paths or `Ledger`
@@ -42,6 +42,17 @@ Successful C++ ledger updates allocate no heap memory. Calling the ledger from
 Python adds interpreter overhead and creates Python objects for return values. An invalid event
 leaves the ledger unchanged. `finish` closes the position and charges the final
 trading cost once. Call `reset(initial_price, cost_rate)` before reusing the ledger.
+
+## Quote replay
+
+`replay(quotes, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate=0.0)`
+accepts an aligned, C-contiguous NumPy int64 array. Each row holds a timestamp
+in nanoseconds, a bid and an ask in integer ticks. The call accepts read-only
+memory maps, releases the interpreter lock and returns event and trade counts,
+net profit, costs and turnover. Keep the input unchanged during replay.
+
+The [replay guide](../docs/REPLAY.md) covers the fill rules, an independent
+Python reference and the standalone `replay_bench` latency test.
 
 ## CPU training
 

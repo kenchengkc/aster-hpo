@@ -1,0 +1,1592 @@
+[
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 1000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 83
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99999000,
+        "events_per_second": 1000010.000100001,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 0,
+          "p95": 41,
+          "p99": 125,
+          "p99.9": 6958.167000000642
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 89,
+        "blocked_events": 0,
+        "elapsed_ns": 99999167,
+        "events_per_second": 1000008.3300693894,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 167,
+          "p95": 208,
+          "p99": 333,
+          "p99.9": 23458
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99968833,
+        "events_per_second": 1000311.7671684735,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 458,
+          "p95": 875,
+          "p99": 1042,
+          "p99.9": 1292
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 32,
+        "blocked_events": 0,
+        "elapsed_ns": 99971333,
+        "events_per_second": 1000286.7522032541,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1916,
+          "p95": 3333,
+          "p99": 3625,
+          "p99.9": 6541
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 5000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19999834,
+        "events_per_second": 5000041.500344452,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 17,
+          "p95": 67,
+          "p99": 75,
+          "p99.9": 159
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 192,
+        "blocked_events": 0,
+        "elapsed_ns": 20000000,
+        "events_per_second": 5000000,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 183,
+          "p95": 200,
+          "p99": 391,
+          "p99.9": 33775.00800000003
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19994500,
+        "events_per_second": 5001375.378229013,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 475,
+          "p95": 884,
+          "p99": 942,
+          "p99.9": 5567.042000000161
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 242,
+        "blocked_events": 0,
+        "elapsed_ns": 19996917,
+        "events_per_second": 5000770.86882943,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1933,
+          "p95": 3400,
+          "p99": 3692,
+          "p99.9": 31742.041000000158
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 50000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2838458,
+        "events_per_second": 35230396.22217415,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 420999,
+          "p95": 796936.1,
+          "p99": 830208.2,
+          "p99.9": 837666.02
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 18271,
+        "elapsed_ns": 10216209,
+        "events_per_second": 9788366.70236484,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4141593.5,
+          "p95": 7875317.249999999,
+          "p99": 8215862,
+          "p99.9": 8216570
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2908000,
+        "events_per_second": 34387895.4607978,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 453020.5,
+          "p95": 864021.5999999999,
+          "p99": 900146.1199999999,
+          "p99.9": 907530
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 28500,
+        "elapsed_ns": 10914167,
+        "events_per_second": 9162403.324046627,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4455799.5,
+          "p95": 8544817.2,
+          "p99": 8914432,
+          "p99.9": 8915878.004
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 1000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99999000,
+        "events_per_second": 1000010.000100001,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 0,
+          "p95": 41,
+          "p99": 83,
+          "p99.9": 375.0410000001575
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 15,
+        "blocked_events": 0,
+        "elapsed_ns": 99999167,
+        "events_per_second": 1000008.3300693894,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 167,
+          "p95": 167,
+          "p99": 250,
+          "p99.9": 4167
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99968875,
+        "events_per_second": 1000311.3469067247,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 459,
+          "p95": 875,
+          "p99": 1000,
+          "p99.9": 1417
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 32,
+        "blocked_events": 0,
+        "elapsed_ns": 99971500,
+        "events_per_second": 1000285.0812481557,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1875,
+          "p95": 3292,
+          "p99": 3542,
+          "p99.9": 4750.042000000161
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 5000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19999833,
+        "events_per_second": 5000041.750348615,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 16,
+          "p95": 50,
+          "p99": 75,
+          "p99.9": 6175.033000000127
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 46,
+        "blocked_events": 0,
+        "elapsed_ns": 20008250,
+        "events_per_second": 4997938.350430448,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 184,
+          "p95": 200,
+          "p99": 200,
+          "p99.9": 3042.1170000004495
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19994500,
+        "events_per_second": 5001375.378229013,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 458,
+          "p95": 858,
+          "p99": 908,
+          "p99.9": 1116
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 64,
+        "blocked_events": 0,
+        "elapsed_ns": 19996541,
+        "events_per_second": 5000864.899584383,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1933,
+          "p95": 3325,
+          "p99": 3516,
+          "p99.9": 8316.167000000642
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 50000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 83
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2784208,
+        "events_per_second": 35916856.78656192,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 389218,
+          "p95": 745228.1,
+          "p99": 776395.01,
+          "p99.9": 783416.02
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 21760,
+        "elapsed_ns": 10464625,
+        "events_per_second": 9556004.156861808,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4155781.5,
+          "p95": 8102315.149999999,
+          "p99": 8463074.01,
+          "p99.9": 8464694
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2791250,
+        "events_per_second": 35826242.72279444,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 390472,
+          "p95": 752325.2,
+          "p99": 783647.1199999999,
+          "p99.9": 790784.011
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 16972,
+        "elapsed_ns": 10894167,
+        "events_per_second": 9179224.074681433,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4494487,
+          "p95": 8549401.149999999,
+          "p99": 8894474.03,
+          "p99.9": 8895924
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 1000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99999000,
+        "events_per_second": 1000010.000100001,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 0,
+          "p95": 42,
+          "p99": 42,
+          "p99.9": 1000.0420000001614
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 9,
+        "blocked_events": 0,
+        "elapsed_ns": 99999166,
+        "events_per_second": 1000008.3400695561,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 166,
+          "p95": 166,
+          "p99": 166,
+          "p99.9": 291
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99968875,
+        "events_per_second": 1000311.3469067247,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 459,
+          "p95": 834,
+          "p99": 875,
+          "p99.9": 1875.0420000001614
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 32,
+        "blocked_events": 0,
+        "elapsed_ns": 99971250,
+        "events_per_second": 1000287.5826800205,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1875,
+          "p95": 3250,
+          "p99": 3500,
+          "p99.9": 3666
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 5000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19999833,
+        "events_per_second": 5000041.750348615,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 16,
+          "p95": 50,
+          "p99": 75,
+          "p99.9": 858.0080000000307
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 50,
+        "blocked_events": 0,
+        "elapsed_ns": 20009708,
+        "events_per_second": 4997574.177494245,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 183,
+          "p95": 200,
+          "p99": 200,
+          "p99.9": 3300.075000000288
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19994500,
+        "events_per_second": 5001375.378229013,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 458,
+          "p95": 858,
+          "p99": 900,
+          "p99.9": 1141.0170000000653
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 64,
+        "blocked_events": 0,
+        "elapsed_ns": 19996583,
+        "events_per_second": 5000854.395973552,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1900,
+          "p95": 3325,
+          "p99": 3542,
+          "p99.9": 6317.166000000638
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 50000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2773750,
+        "events_per_second": 36052275.79990987,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 386531,
+          "p95": 735144.05,
+          "p99": 766042.2,
+          "p99.9": 772959.02
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 24907,
+        "elapsed_ns": 10275875,
+        "events_per_second": 9731531.378106488,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4159093.5,
+          "p95": 7946857.149999999,
+          "p99": 8275930.02,
+          "p99.9": 8276619
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2776083,
+        "events_per_second": 36021977.72905205,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 385888,
+          "p95": 737700.1499999999,
+          "p99": 768756,
+          "p99.9": 775655.003
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 23571,
+        "elapsed_ns": 10587541,
+        "events_per_second": 9445063.778265417,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4321923.5,
+          "p95": 8245650.199999999,
+          "p99": 8587795.03,
+          "p99.9": 8588708
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 1000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99999000,
+        "events_per_second": 1000010.000100001,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 0,
+          "p95": 41,
+          "p99": 125,
+          "p99.9": 9166.042000000161
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 45,
+        "blocked_events": 0,
+        "elapsed_ns": 99999166,
+        "events_per_second": 1000008.3400695561,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 166,
+          "p95": 208,
+          "p99": 458,
+          "p99.9": 13458.042000000161
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99968875,
+        "events_per_second": 1000311.3469067247,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 458,
+          "p95": 917,
+          "p99": 1083,
+          "p99.9": 1667
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 32,
+        "blocked_events": 0,
+        "elapsed_ns": 99971084,
+        "events_per_second": 1000289.2436376903,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1875,
+          "p95": 3292,
+          "p99": 3667,
+          "p99.9": 12667.042000000161
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 5000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 84
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19999834,
+        "events_per_second": 5000041.500344452,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 17,
+          "p95": 67,
+          "p99": 142,
+          "p99.9": 9467.00800000003
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 25,
+        "blocked_events": 0,
+        "elapsed_ns": 20000000,
+        "events_per_second": 5000000,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 184,
+          "p95": 200,
+          "p99": 284,
+          "p99.9": 3192
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19994500,
+        "events_per_second": 5001375.378229013,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 491,
+          "p95": 925,
+          "p99": 1116,
+          "p99.9": 6491
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 81,
+        "blocked_events": 0,
+        "elapsed_ns": 19996708,
+        "events_per_second": 5000823.135488101,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1916,
+          "p95": 3350,
+          "p99": 3633,
+          "p99.9": 15291.059000000227
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 50000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 84
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2835500,
+        "events_per_second": 35267148.65103156,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 416270.5,
+          "p95": 793706.1,
+          "p99": 827186.02,
+          "p99.9": 834706.002
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 25491,
+        "elapsed_ns": 10678000,
+        "events_per_second": 9365049.634763064,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4283655.5,
+          "p95": 8323231.199999999,
+          "p99": 8678077.01,
+          "p99.9": 8678982
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2875500,
+        "events_per_second": 34776560.59815684,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 457341,
+          "p95": 832079.5499999998,
+          "p99": 864882,
+          "p99.9": 874894.0260000001
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 27867,
+        "elapsed_ns": 10824084,
+        "events_per_second": 9238657.054028776,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4444591,
+          "p95": 8473026.149999999,
+          "p99": 8824349.03,
+          "p99.9": 8825614
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 1000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 84
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99999000,
+        "events_per_second": 1000010.000100001,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 0,
+          "p95": 42,
+          "p99": 125,
+          "p99.9": 2417.0410000001575
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 63,
+        "blocked_events": 0,
+        "elapsed_ns": 99999166,
+        "events_per_second": 1000008.3400695561,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 166,
+          "p95": 250,
+          "p99": 416,
+          "p99.9": 28625.2080000008
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 99968875,
+        "events_per_second": 1000311.3469067247,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 459,
+          "p95": 917,
+          "p99": 1209,
+          "p99.9": 35625.04200000016
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 32,
+        "blocked_events": 0,
+        "elapsed_ns": 99971125,
+        "events_per_second": 1000288.8334006445,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1917,
+          "p95": 3334,
+          "p99": 3750,
+          "p99.9": 9750.042000000161
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 5000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 42
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19999833,
+        "events_per_second": 5000041.750348615,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 17,
+          "p95": 67,
+          "p99": 117,
+          "p99.9": 3733.0340000001306
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 121,
+        "blocked_events": 0,
+        "elapsed_ns": 20000000,
+        "events_per_second": 5000000,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 183,
+          "p95": 225,
+          "p99": 15150.079999999958,
+          "p99.9": 31550.116000000446
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 19994500,
+        "events_per_second": 5001375.378229013,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 484,
+          "p95": 900,
+          "p99": 1067,
+          "p99.9": 5434.025000000096
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 96,
+        "blocked_events": 0,
+        "elapsed_ns": 19996875,
+        "events_per_second": 5000781.372089389,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 1909,
+          "p95": 3259,
+          "p99": 3500,
+          "p99.9": 9450.650000002497
+        }
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "settings": {
+      "events": 100000,
+      "rate": 50000000,
+      "burst": 32,
+      "capacity": 1024,
+      "seed": 17
+    },
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "build_flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "quantile_method": "linear interpolation at (n-1)*q",
+    "timer_overhead_ns": {
+      "p50": 0,
+      "p95": 42,
+      "p99": 42,
+      "p99.9": 83
+    },
+    "cases": [
+      {
+        "schedule": "steady",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2909750,
+        "events_per_second": 34367213.67815104,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 463646,
+          "p95": 868145.1,
+          "p99": 901395.02,
+          "p99.9": 908937.001
+        }
+      },
+      {
+        "schedule": "steady",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 28027,
+        "elapsed_ns": 11037916,
+        "events_per_second": 9059681.193442674,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4582947.5,
+          "p95": 8667108.249999998,
+          "p99": 9037881,
+          "p99.9": 9038813.002
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "inline",
+        "max_observed_queue_depth": 0,
+        "blocked_events": 0,
+        "elapsed_ns": 2842291,
+        "events_per_second": 35182885.91843692,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 424361,
+          "p95": 800688.5999999999,
+          "p99": 834355.11,
+          "p99.9": 841795
+        }
+      },
+      {
+        "schedule": "burst",
+        "mode": "spsc",
+        "max_observed_queue_depth": 1024,
+        "blocked_events": 24386,
+        "elapsed_ns": 10848084,
+        "events_per_second": 9218217.705541365,
+        "result": {
+          "events": 100000,
+          "trades": 42542,
+          "pnl": -84208,
+          "costs": 0,
+          "turnover": 838376426
+        },
+        "latency_ns": {
+          "p50": 4443799.5,
+          "p95": 8487320.249999998,
+          "p99": 8848322,
+          "p99.9": 8849515.004
+        }
+      }
+    ]
+  }
+]

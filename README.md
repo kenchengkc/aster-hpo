@@ -107,6 +107,27 @@ workers finished the small workload 1.69× faster than one CUDA worker.
 CUDA finished the larger workload 2.19× faster. Both picked the same settings
 in all 18 matched cases.
 
+In a [20-search follow-up](docs/evidence/a100-followup-2026-12-31/README.md),
+the shared CUDA worker finished the small workload in 5.895 s and four C++
+workers took 6.599 s. The same study measured eight batch sizes on the A100.
+
+## Replay market quotes
+
+The [C++20 replay engine](docs/REPLAY.md) reads timestamped bid and ask
+prices. It models execution delay, slippage and fees. The example compares
+four trading thresholds on six consecutive blocks of synthetic quotes and
+checks the winner on the last two. You can also supply a memory-mapped file.
+
+```bash
+python -m pip install -e '.[benchmark]'
+python -m pip install ./native
+python -m examples.replay --workers 2 --output results/replay
+```
+
+At one million steady quotes per second on an Apple M5, the median
+99th-percentile latency was 125 ns in one loop and 333 ns with a separate
+producer thread. [Benchmark setup, bursts and overload results](docs/evidence/replay-2026-12-31/README.md)
+
 ## Train a neural hedge
 
 This compares fixed and racing budgets on four small networks that hedge a

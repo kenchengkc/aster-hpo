@@ -1,7 +1,7 @@
-"""NumPy interfaces to the optional C++ accounting and training library."""
+"""NumPy interfaces to the C++ market replay, accounting and training library."""
 
 import math
-from numbers import Real
+from numbers import Integral, Real
 
 import numpy as np
 
@@ -9,7 +9,15 @@ from . import _core
 from ._core import Accounting, Ledger, build_info
 
 __version__ = _core.__version__
-__all__ = ["Accounting", "Ledger", "TrainingWorkspace", "build_info", "hedge_pnl", "hedge_pnl_into"]
+__all__ = [
+    "Accounting",
+    "Ledger",
+    "TrainingWorkspace",
+    "build_info",
+    "hedge_pnl",
+    "hedge_pnl_into",
+    "replay",
+]
 
 
 def _array(value, dimensions, name, *, writable=False):
@@ -97,3 +105,21 @@ def hedge_pnl_into(prices, holdings, pnl, costs, turnover, *, cost_rate):
     if any(value.shape != (prices.shape[0],) for value in outputs):
         raise ValueError("Each output must have one element per path")
     _core._hedge_pnl_into(prices, holdings, *outputs, cost_rate)
+
+
+def replay(quotes, *, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate=0.0):
+    """Replay (time_ns, bid_ticks, ask_ticks) rows. Keep the tape stable until return."""
+    if not isinstance(quotes, np.ndarray) or quotes.dtype != np.int64:
+        raise TypeError("quotes must be a NumPy int64 array")
+    if quotes.ndim != 2 or quotes.shape[1] != 3 or not len(quotes):
+        raise ValueError("quotes must have shape (n, 3) with at least one row")
+    if not quotes.flags.aligned or not quotes.flags.c_contiguous:
+        raise ValueError("quotes must be aligned and C-contiguous")
+    settings = threshold_ticks, delay_ns, slippage_ticks
+    if any(isinstance(n, bool) or not isinstance(n, Integral) for n in settings):
+        raise TypeError("threshold_ticks, delay_ns and slippage_ticks must be integers")
+    if isinstance(cost_rate, bool) or not isinstance(cost_rate, Real):
+        raise TypeError("cost_rate must be a real number")
+    return _core._replay(
+        quotes, int(threshold_ticks), int(delay_ns), int(slippage_ticks), float(cost_rate)
+    )

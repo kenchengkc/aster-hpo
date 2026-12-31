@@ -1,4 +1,5 @@
 #include "aster/accounting.hpp"
+#include "aster/replay.hpp"
 #include "aster/training.hpp"
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
@@ -27,6 +28,30 @@ NB_MODULE(_core, module) {
 #endif
         return result;
     });
+    using Quotes = nb::ndarray<nb::numpy, const std::int64_t, nb::shape<-1, 3>,
+                               nb::c_contig, nb::device::cpu>;
+    module.def("_replay", [](Quotes quotes, std::int64_t threshold, std::int64_t delay,
+                              std::int64_t slippage, double rate) {
+        const auto* data = quotes.data();
+        if (reinterpret_cast<std::uintptr_t>(data) % alignof(std::int64_t))
+            throw std::invalid_argument("Unaligned quotes");
+        aster::Replay engine({threshold, delay, slippage, rate});
+        const auto count = quotes.shape(0);
+        {
+            nb::gil_scoped_release release;
+            for (std::size_t i = 0; i < count; ++i, data += 3)
+                engine.on_quote({data[0], data[1], data[2]});
+        }
+        const auto result = engine.finish();
+        nb::dict output;
+        output["events"] = result.events;
+        output["trades"] = result.trades;
+        output["pnl"] = result.accounting.pnl;
+        output["costs"] = result.accounting.costs;
+        output["turnover"] = result.accounting.turnover;
+        return output;
+    }, nb::arg("quotes").noconvert(), nb::arg("threshold_ticks"), nb::arg("delay_ns"),
+       nb::arg("slippage_ticks"), nb::arg("cost_rate"));
     module.def("_hedge_pnl_into", [](Input prices, Input holdings,
                Output pnl, Output costs, Output turnover, double cost_rate) {
         const std::size_t paths = prices.shape(0);

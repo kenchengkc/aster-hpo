@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add [C++ quote replay](docs/REPLAY.md) to the optional native package,
+  with a Python reference, an Aster search example and latency measurements
+  for steady traffic and bursts.
+
 - Add `aster_hpo.selection.paired_search` for a fixed number of simulation
   calls. It scores paired pilot losses and compares finalists on new runs.
   The [five-method study](docs/MATCHED.md) includes cases where it loses.
@@ -10,9 +14,8 @@
   unique run tokens, fresh callable binding, fixed thread limits, bounded cleanup,
   and the existing timeout/cancellation/retry behavior. CPU and GPU objectives use
   the same owned spawn processes.
-- Prepare a controlled repeated-workflow benchmark with direct, fresh-pool and
-  reused CPU/GPU variants. Performance collection is pending after the GPU instance
-  was paused; no new speedup claim is made. [Runbook](docs/PERSISTENT_BENCHMARK.md).
+- Measure [repeated searches](docs/PERSISTENT_BENCHMARK.md) with C++, CUDA
+  and NumPy on one A100 host, including worker startup and shutdown.
 
 - Fuse CUDA finite checks, norm/clipping and Adam into one launch per epoch. Small
   training shapes use four kernels for forward, accounting/error, gradients/loss,

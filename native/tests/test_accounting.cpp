@@ -1,4 +1,5 @@
 #include "aster/accounting.hpp"
+#include "aster/replay.hpp"
 
 #include <array>
 #include <atomic>
@@ -110,6 +111,23 @@ int main() {
         aster::hedge_pnl_unchecked(prices, holdings, 1, 2, 0.01, pnl, costs, turnover);
         aster::hedge_pnl(prices, holdings, 1, 2, 0.01, pnl, costs, turnover);
         check(allocations.load() == count, "successful accounting allocated from the heap");
+        aster::Replay replay({1, 2, 1, 0.01});
+        rejects<std::invalid_argument>([&] { replay.finish(); });
+        replay.on_quote({0, 99, 101});
+        replay.on_quote({1, 101, 103});
+        rejects<std::invalid_argument>([&] { replay.on_quote({0, 200, 201}); });
+        rejects<std::invalid_argument>([&] { replay.on_quote({3, 102, 100}); });
+        count = allocations.load();
+        replay.on_quote({3, 103, 105});
+        replay.on_quote({4, 110, 112});
+        auto result = replay.finish();
+        check(allocations.load() == count, "replay allocated from the heap");
+        check(result.events == 4 && result.trades == 2, "invalid quote changed the replay");
+        close(result.accounting.turnover, 215);
+        close(result.accounting.pnl, 0.85);
+        rejects<std::logic_error>([&] { replay.finish(); });
+        rejects<std::logic_error>([&] { replay.on_quote({5, 109, 112}); });
+
         std::cout << "Native accounting, validation, streaming, and allocation checks passed\n";
         return 0;
     } catch (const std::exception& error) {
