@@ -43,6 +43,15 @@ Python adds interpreter overhead and creates Python objects for return values. A
 leaves the ledger unchanged. `finish` closes the position and charges the final
 trading cost once. Call `reset(initial_price, cost_rate)` before reusing the ledger.
 
+## Limit order book
+
+`replay_orders(events, price_index="tree", order_layout="aos")` matches
+limit and market orders in price and arrival order. It returns fills,
+expired market quantities, remaining orders and best bid and ask quotes.
+C++ callers can use [`OrderBook::on_event`](include/aster/order_book.hpp)
+for individual messages. The [order book guide](../docs/ORDER_BOOK.md)
+includes a partial fill and a benchmark for all four storage options.
+
 ## Quote replay
 
 `replay(quotes, threshold_ticks=1, delay_ns=0, slippage_ticks=0, cost_rate=0.0)`

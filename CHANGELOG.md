@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add a [C++ limit order book](docs/ORDER_BOOK.md) with partial fills,
+  cancellations, order changes and a replay benchmark that compares two
+  price indexes and two memory layouts.
+
 - Add [C++ quote replay](docs/REPLAY.md) to the optional native package,
   with a Python reference, an Aster search example and latency measurements
   for steady traffic and bursts.

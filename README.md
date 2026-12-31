@@ -128,6 +128,26 @@ At one million steady quotes per second on an Apple M5, the median
 99th-percentile latency was 125 ns in one loop and 333 ns with a separate
 producer thread. [Benchmark setup, bursts and overload results](docs/evidence/replay-2026-12-31/README.md)
 
+## Simulate order execution
+
+The [C++ limit order book](docs/ORDER_BOOK.md) matches orders by price and
+arrival time. It handles partial fills, cancellations and order changes.
+The replay engine reads the best bid and ask after each event that leaves
+orders on both sides.
+
+With the native package installed, compare two ways of indexing prices
+and two ways of storing orders on the same synthetic inputs.
+
+```bash
+python -m benchmarks.order_book_bench --output results/order-book
+```
+
+On an Apple M5, a sorted vector processed 21.84 million events per second
+at 16 prices per side, against 20.09 million for a tree. At 1,024 prices
+the tree handled 8.08 million and the vector handled 4.41 million. Both
+comparisons kept each order's fields together.
+[Timings and test conditions](docs/evidence/order-book-2026-12-31/README.md)
+
 ## Train a neural hedge
 
 This compares fixed and racing budgets on four small networks that hedge a

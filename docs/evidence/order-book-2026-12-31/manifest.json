@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "events_per_pass": 100000,
+  "repeats": 8,
+  "seed": 17,
+  "shapes": [
+    [
+      16,
+      64
+    ],
+    [
+      128,
+      8
+    ],
+    [
+      1024,
+      1
+    ]
+  ],
+  "variants": [
+    [
+      "tree",
+      "aos"
+    ],
+    [
+      "tree",
+      "soa"
+    ],
+    [
+      "flat",
+      "aos"
+    ],
+    [
+      "flat",
+      "soa"
+    ]
+  ],
+  "native": {
+    "compiler": "Apple LLVM 15.0.0 (clang-1500.3.9.4)",
+    "build_type": "Release",
+    "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/order_book.hpp,include/aster/replay.hpp,include/aster/training.hpp,src/accounting.cpp,src/bindings.cpp,src/order_bindings.cpp,src/order_book.cpp,src/replay.cpp,src/training.cpp",
+    "source_sha256": "490e65b1e56a89ae73f2335e6edbd30c32837d1d0e66172bc2f705b598e02ac9",
+    "precision": "float64",
+    "fp_contract": "off",
+    "training_math": "Accelerate/vForce"
+  },
+  "scope": "Order matching and quote replay after loading both sides of the book",
+  "environment": {
+    "revision": "f3e505e6dcfc6a793ab382f8201272e824ed6ec6",
+    "dirty": false,
+    "python": "3.11.5",
+    "platform": "macOS-26.4-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "cpu_model": "Apple M5",
+    "dependencies": {
+      "aster-hpo": "0.3.0",
+      "numpy": "2.4.1",
+      "scipy": "1.17.0",
+      "matplotlib": "3.10.8",
+      "threadpoolctl": "3.6.0"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    }
+  }
+}

@@ -5,6 +5,10 @@ threshold with Aster, check the trades against a Python calculation, or measure
 how long quotes wait when they arrive in bursts. The example uses synthetic
 prices and a simple execution model.
 
+If your input contains individual orders, use the
+[limit order book](ORDER_BOOK.md) to compute fills and generate quotes.
+The strategy below reads those quotes without placing orders in the book.
+
 ## Run a search
 
 From the repository root with Python 3.11 or newer and a C++20 compiler, run
