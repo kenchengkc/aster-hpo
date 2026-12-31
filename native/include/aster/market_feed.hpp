@@ -1,0 +1,56 @@
+#pragma once
+
+#include "aster/itch.hpp"
+#include "aster/replay.hpp"
+
+#include <array>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace aster::feed {
+
+struct Stock {
+    std::uint16_t locate = 0;
+    std::uint64_t orders = 0;
+    std::uint32_t bid = 0, ask = 0;
+    std::uint64_t bid_shares = 0, ask_shares = 0;
+    std::uint64_t executions = 0, executed_shares = 0;
+    std::vector<std::int64_t> quotes; // Flat timestamp, best bid and best ask triples.
+    std::optional<ReplayResult> policy;
+};
+
+struct MarketResult {
+    std::uint64_t messages = 0;
+    std::array<std::uint64_t, 256> types{};
+    std::map<std::string, Stock> symbols;
+};
+
+// Input must start with the directory and contain the complete history for each stock.
+MarketResult replay_history(itch::Bytes frames);
+
+struct Received {
+    MarketResult result;
+    std::uint64_t next_sequence = 1;
+    std::size_t packets = 0;
+    bool ended = false;
+};
+
+// Read a bounded session from sequence 1. Abort on any gap or malformed message.
+Received receive_itch(const std::string& group, std::uint16_t port,
+                      const std::string& interface_address, const std::string& session,
+                      std::size_t packet_limit, int timeout_ms);
+
+struct Measurement {
+    MarketResult result;
+    std::uint64_t initial_messages = 0, timed_messages = 0;
+    std::uint64_t first_ns = 0, last_ns = 0;
+    std::int64_t elapsed_ns = 0;
+    std::vector<std::int64_t> latency_ns;
+};
+
+Measurement measure_itch(itch::Bytes frames, std::uint64_t start_ns, std::uint32_t speed,
+                         bool multicast, bool capture);
+
+} // namespace aster::feed

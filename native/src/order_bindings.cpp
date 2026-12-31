@@ -2,6 +2,7 @@
 #include "aster/cpu_counters.hpp"
 #include "aster/instruments.hpp"
 #include "aster/order_book.hpp"
+#include "replay_output.hpp"
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
@@ -20,7 +21,8 @@ using Events = nb::ndarray<nb::numpy, const std::int64_t, nb::shape<-1, 6>,
                            nb::c_contig, nb::device::cpu>;
 using MultiEvents = nb::ndarray<nb::numpy, const std::int64_t, nb::shape<-1, 7>,
                                 nb::c_contig, nb::device::cpu>;
-using Buffer = std::vector<std::int64_t>;
+using python::array;
+using python::Buffer;
 using Bounds = std::optional<std::pair<std::int64_t, std::int64_t>>;
 using Clock = std::chrono::steady_clock;
 
@@ -51,14 +53,6 @@ BookOptions book_options(std::size_t capacity, Bounds bounds) {
 
 OrderEvent event_at(const std::int64_t* row) {
     return {row[0], static_cast<Action>(row[1]), row[2], static_cast<Side>(row[3]), row[4], row[5]};
-}
-
-nb::ndarray<nb::numpy, std::int64_t> array(Buffer&& values, std::size_t columns) {
-    auto buffer = std::make_unique<Buffer>(std::move(values));
-    if (buffer->empty()) buffer->reserve(1);
-    nb::capsule owner(buffer.get(), [](void* p) noexcept { delete static_cast<Buffer*>(p); });
-    auto* storage = buffer.release();
-    return {storage->data(), {storage->size() / columns, columns}, owner};
 }
 
 nb::dict output(OrderTrace&& trace, const std::vector<RestingOrder>& orders, bool capture) {
@@ -121,17 +115,7 @@ nb::dict multi(MultiEvents tape, std::size_t instruments, std::size_t workers,
         auto out = output(std::move(instrument.trace), instrument.resting, capture);
         out["events"] = instrument.events;
         out["fill_count"] = instrument.fill_count;
-        if (const auto& p = instrument.policy) {
-            nb::dict policy;
-            policy["events"] = p->events;
-            policy["trades"] = p->trades;
-            policy["pnl"] = p->accounting.pnl;
-            policy["costs"] = p->accounting.costs;
-            policy["turnover"] = p->accounting.turnover;
-            out["policy"] = policy;
-        } else {
-            out["policy"] = nb::none();
-        }
+        out["policy"] = python::policy(instrument.policy);
         results.append(out);
     }
     nb::dict result;

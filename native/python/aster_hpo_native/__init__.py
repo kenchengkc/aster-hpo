@@ -20,7 +20,32 @@ __all__ = [
     "replay",
     "replay_orders",
     "replay_instruments",
+    "replay_itch",
+    "receive_itch",
 ]
+
+
+def replay_itch(path):
+    """Map an uncompressed, length-prefixed Nasdaq ITCH 5.0 file read-only.
+
+    Include the stock directory and complete order history. Keep the file
+    unchanged until the call returns. Quotes use ns since midnight and price
+    units of $0.0001. Returned arrays own storage independent of the mapping.
+    """
+    return _core._replay_itch(np.memmap(path, dtype=np.uint8, mode="r"))
+
+
+def receive_itch(group, port, interface, *, session, packet_limit, timeout_ms=3000):
+    """Join IPv4 multicast for one MoldUDP64 session starting at sequence 1.
+
+    Supply a ten-character ASCII session (str or bytes) and numeric IPv4 addresses.
+    Stop at packet_limit or end of session. A gap or per-packet timeout raises.
+    """
+    if isinstance(session, bytes):
+        session = session.decode("ascii")
+    if not isinstance(session, str) or not session.isascii():
+        raise ValueError("Expected an ASCII session ID")
+    return _core._receive_itch(group, port, interface, session, packet_limit, timeout_ms)
 
 
 def _array(value, dimensions, name, *, writable=False):
