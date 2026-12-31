@@ -53,3 +53,22 @@ def test_duplicate_metric_cannot_overwrite_an_observation(evidence):
     bad = {**first, "metrics": [*first["metrics"], first["metrics"][0]]}
     with pytest.raises(ValueError, match="duplicate.*metric"):
         render_report(manifest, [bad, *records[1:]])
+
+
+def test_twenty_search_archive(tmp_path, capsys):
+    import gzip
+
+    from benchmarks.persistent_workflow import report
+
+    folder = EVIDENCE.parent / "a100-followup-2026-12-31" / "series"
+    for name in ("manifest.json", "summary.json"):
+        (tmp_path / name).write_bytes((folder / name).read_bytes())
+    (tmp_path / "records.json").write_bytes(
+        gzip.decompress((folder / "records.json.gz").read_bytes())
+    )
+    report(tmp_path)
+    rendered = capsys.readouterr().out
+    assert "15 sequences, 300 workflows, 5700 evaluations" in rendered
+    assert "runs 2 through 20" in rendered
+    assert "reused_pool-native-w4 / reused_pool-cuda-w1" in rendered
+    assert "winners 60/60" in rendered

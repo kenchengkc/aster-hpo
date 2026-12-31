@@ -2,7 +2,7 @@
 
 Run ``python -m benchmarks.persistent_workflow run --include-native --output NEW_DIRECTORY``.
 The original 48 sequences compare NumPy and CUDA. Adding C++ gives 78 sequences.
-Each coordinator runs three searches and independent winner audits without warmup.
+By default each coordinator runs three searches and independent winner audits without warmup.
 The device probe exits before timing. Each CUDA evaluator initializes its own context.
 """
 
@@ -101,8 +101,18 @@ def default_protocol(*, include_native=False):
     return protocol
 
 
-def _freeze_protocol(*, include_native, smoke):
-    protocol = default_protocol(include_native=include_native)
+def _freeze_protocol(*, include_native, smoke, long_series=False):
+    protocol = default_protocol(include_native=include_native or long_series)
+    if long_series:
+        protocol["kind"] = "Twenty consecutive small hedging searches"
+        protocol["workflow_offsets"] = list(range(20))
+        protocol["markets"] = {"tiny": protocol["markets"]["tiny"]}
+        protocol["variants"] = [
+            v
+            for v in protocol["variants"]
+            if (v["mode"] == "direct" and v["backend"] in ("numpy", "cuda"))
+            or (v["mode"] == "reused_pool" and (v["workers"] == 4 or v["backend"] == "cuda"))
+        ]
     if smoke:
         # Exercise both CUDA training paths and all worker lifecycles before timing.
         protocol["kind"] = "Smoke test only"
@@ -112,7 +122,7 @@ def _freeze_protocol(*, include_native, smoke):
         protocol["audit_replications"] = 2
         for market in protocol["markets"].values():
             market["epochs"] = 1
-    if include_native:
+    if include_native or long_series:
         from .hedging import native_training_identity
 
         protocol["native"] = native_training_identity()
@@ -382,7 +392,7 @@ def sequence(request):
                     "result writes and fresh-pool close"
                 ),
                 "whole_sequence": (
-                    "All setup, three workflows, per-run timing writes and final pool close; "
+                    "All setup, all workflows, per-run timing writes and final pool close; "
                     "only the final timing trailer is excluded"
                 ),
                 "process": "Parent clock includes interpreter startup, all writes and exit",
@@ -770,6 +780,7 @@ def summarize(records, protocol):
                     "winner_audits": audits,
                 }
             )
+    later = len(protocol["workflow_offsets"]) - 1
     return {
         "schema_version": 1,
         "sequence_count": len(records),
@@ -782,7 +793,8 @@ def summarize(records, protocol):
         "comparisons": comparisons,
         "interpretation": (
             "Divide reference seconds by candidate seconds for each workload and sequence root. "
-            "Each sequence contributes one median of its two later workflows. "
+            "Each sequence contributes one median of its "
+            f"{'two' if later == 2 else later} later workflows. "
             "Audits follow each search's own winner. Direct CUDA retains its context. "
             "Full sequence and process times include setup and shutdown."
         ),
@@ -823,7 +835,8 @@ def report(output):
         f"{summary['sequence_count']} sequences, {summary['workflow_count']} workflows, "
         f"{summary['objective_evaluations']} evaluations"
     )
-    print("Median seconds. Later is the median of runs 2 and 3 within each sequence.")
+    count = len(protocol["workflow_offsets"])
+    print(f"Median seconds. Later is the median of runs 2 through {count} within each sequence.")
     print("Sequence includes shutdown. Process also includes interpreter startup and exit.")
     for workload in protocol["markets"]:
         print(f"\n{workload:<26} {'First':>9} {'Later':>9} {'Sequence':>10} {'Process':>10}")
@@ -858,11 +871,11 @@ def report(output):
             )
 
 
-def run(output, *, progress=False, include_native=False, smoke=False):
+def run(output, *, progress=False, include_native=False, smoke=False, long_series=False):
     # Do not resolve a symlink away before the exclusive destination check.
     output = Path(output).absolute()
     output.mkdir(parents=True, exist_ok=False)
-    protocol = _freeze_protocol(include_native=include_native, smoke=smoke)
+    protocol = _freeze_protocol(include_native=include_native, smoke=smoke, long_series=long_series)
     source = source_identity()
     jobs = build_jobs(protocol)
     write_json(
@@ -947,6 +960,11 @@ def main(argv=None):
     execute = commands.add_parser("run")
     execute.add_argument("--output", type=Path, required=True)
     execute.add_argument("--include-native", action="store_true", help="also run the C++ trainer")
+    execute.add_argument(
+        "--long-series",
+        action="store_true",
+        help="20 small searches per sequence with NumPy, C++ and CUDA",
+    )
     execute.add_argument("--smoke", action="store_true", help="short validation run only")
     render = commands.add_parser("report", help="verify saved results and print matched timings")
     render.add_argument("output", type=Path)
@@ -959,7 +977,13 @@ def main(argv=None):
         elif args.command == "report":
             report(args.output)
         else:
-            run(args.output, progress=True, include_native=args.include_native, smoke=args.smoke)
+            run(
+                args.output,
+                progress=True,
+                include_native=args.include_native,
+                smoke=args.smoke,
+                long_series=args.long_series,
+            )
             print(f"Saved repeated workflow comparison: {args.output.absolute()}")
     except (
         OSError,
