@@ -1,0 +1,594 @@
+{
+  "60": {
+    "medians": {
+      "single": {
+        "elapsed_ns": 999969319,
+        "events_per_second": 96178.95086639153,
+        "p50_ns": 12593.0,
+        "p95_ns": 80148.75,
+        "p99_ns": 199043.25,
+        "p99_9_ns": 706264.2250000003,
+        "max_ns": 778042,
+        "packets": 96176,
+        "max_hold_ns": 0,
+        "mean_hold_ns": 0.0,
+        "drain_events_per_second": 783823.6455476712,
+        "drain_elapsed_ns": 122701070
+      },
+      "fixed": {
+        "elapsed_ns": 999974321,
+        "events_per_second": 96178.46976692515,
+        "p50_ns": 15798.0,
+        "p95_ns": 35707.25,
+        "p99_ns": 77475.5,
+        "p99_9_ns": 193647.65000000002,
+        "max_ns": 378261,
+        "packets": 31468,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 3666.3463026118784,
+        "drain_events_per_second": 2956637.8635081975,
+        "drain_elapsed_ns": 32528840
+      },
+      "adaptive": {
+        "elapsed_ns": 999970695,
+        "events_per_second": 96178.81852027673,
+        "p50_ns": 12293.0,
+        "p95_ns": 20849.0,
+        "p99_ns": 53813.25,
+        "p99_9_ns": 151998.85000000114,
+        "max_ns": 249365,
+        "packets": 43603,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 2590.402636832474,
+        "drain_events_per_second": 1707380.4242095451,
+        "drain_elapsed_ns": 56329567
+      }
+    },
+    "adaptive_vs": {
+      "single": {
+        "p50_ns": {
+          "geometric_ratio": 0.9761772413245454,
+          "wins": 1
+        },
+        "p99_ns": {
+          "geometric_ratio": 0.2703595826535188,
+          "wins": 1
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 0.2152152758409943,
+          "wins": 1
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 2.1782711377845314,
+          "wins": 1
+        }
+      },
+      "fixed": {
+        "p50_ns": {
+          "geometric_ratio": 0.7781364729712622,
+          "wins": 1
+        },
+        "p99_ns": {
+          "geometric_ratio": 0.6945840943265935,
+          "wins": 1
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 0.7849248364232725,
+          "wins": 1
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 0.577473638311475,
+          "wins": 0
+        }
+      }
+    },
+    "runs": [
+      {
+        "order": [
+          "single",
+          "fixed",
+          "adaptive"
+        ],
+        "single": {
+          "elapsed_ns": 999969319,
+          "events_per_second": 96178.95086639153,
+          "p50_ns": 12593.0,
+          "p95_ns": 80148.75,
+          "p99_ns": 199043.25,
+          "p99_9_ns": 706264.2250000003,
+          "max_ns": 778042,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 783823.6455476712,
+          "drain_elapsed_ns": 122701070
+        },
+        "fixed": {
+          "elapsed_ns": 999974321,
+          "events_per_second": 96178.46976692515,
+          "p50_ns": 15798.0,
+          "p95_ns": 35707.25,
+          "p99_ns": 77475.5,
+          "p99_9_ns": 193647.65000000002,
+          "max_ns": 378261,
+          "packets": 31468,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 3666.3463026118784,
+          "drain_events_per_second": 2956637.8635081975,
+          "drain_elapsed_ns": 32528840
+        },
+        "adaptive": {
+          "elapsed_ns": 999970695,
+          "events_per_second": 96178.81852027673,
+          "p50_ns": 12293.0,
+          "p95_ns": 20849.0,
+          "p99_ns": 53813.25,
+          "p99_9_ns": 151998.85000000114,
+          "max_ns": 249365,
+          "packets": 43603,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 2590.402636832474,
+          "drain_events_per_second": 1707380.4242095451,
+          "drain_elapsed_ns": 56329567
+        },
+        "diagnostics": {
+          "single": {
+            "elapsed_ns": 999985910,
+            "events_per_second": 96177.35513893391,
+            "p50_ns": 27628.5,
+            "p95_ns": 294040.25,
+            "p99_ns": 911417.25,
+            "p99_9_ns": 1903930.875000007,
+            "max_ns": 2231578,
+            "trace": {
+              "rx_packets": 96176,
+              "rx_p50_ns": 9505.0,
+              "rx_p99_ns": 116443.5,
+              "rx_p99_9_ns": 812998.6500003572,
+              "tail_messages": 962,
+              "sender": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 999960773,
+                "switches": 211,
+                "off_cpu_ns": 5055531,
+                "preemptions": 211,
+                "preempted_ns": 5055531,
+                "tail_overlapping_preemption": 203
+              },
+              "receiver": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 999985910,
+                "switches": 13043,
+                "off_cpu_ns": 808365390,
+                "preemptions": 1,
+                "preempted_ns": 19593,
+                "tail_overlapping_preemption": 0
+              }
+            },
+            "packets": 96176,
+            "max_hold_ns": 0,
+            "mean_hold_ns": 0.0
+          },
+          "fixed": {
+            "elapsed_ns": 1000012673,
+            "events_per_second": 96174.78117699815,
+            "p50_ns": 17450.0,
+            "p95_ns": 92108.0,
+            "p99_ns": 426371.5,
+            "p99_9_ns": 1315238.6250000044,
+            "max_ns": 1805609,
+            "trace": {
+              "rx_packets": 31468,
+              "rx_p50_ns": 11256.0,
+              "rx_p99_ns": 174585.7499999993,
+              "rx_p99_9_ns": 655243.9960000253,
+              "tail_messages": 962,
+              "sender": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 999965983,
+                "switches": 158,
+                "off_cpu_ns": 780522,
+                "preemptions": 158,
+                "preempted_ns": 780522,
+                "tail_overlapping_preemption": 14
+              },
+              "receiver": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 1000012673,
+                "switches": 17026,
+                "off_cpu_ns": 886236152,
+                "preemptions": 2,
+                "preempted_ns": 8463,
+                "tail_overlapping_preemption": 0
+              }
+            },
+            "packets": 31468,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 3666.3463026118784
+          },
+          "adaptive": {
+            "elapsed_ns": 999969693,
+            "events_per_second": 96178.91489437371,
+            "p50_ns": 17717.0,
+            "p95_ns": 127809.25,
+            "p99_ns": 802959.5,
+            "p99_9_ns": 1249503.7250000006,
+            "max_ns": 2103731,
+            "trace": {
+              "rx_packets": 43603,
+              "rx_p50_ns": 11756.0,
+              "rx_p99_ns": 195526.9600000048,
+              "rx_p99_9_ns": 969389.5120000129,
+              "tail_messages": 962,
+              "sender": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 999959939,
+                "switches": 200,
+                "off_cpu_ns": 1628684,
+                "preemptions": 200,
+                "preempted_ns": 1628684,
+                "tail_overlapping_preemption": 4
+              },
+              "receiver": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 999969693,
+                "switches": 15736,
+                "off_cpu_ns": 854488051,
+                "preemptions": 1,
+                "preempted_ns": 4794,
+                "tail_overlapping_preemption": 0
+              }
+            },
+            "packets": 43603,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 2590.402636832474
+          }
+        }
+      }
+    ]
+  },
+  "1": {
+    "medians": {
+      "single": {
+        "elapsed_ns": 59997546768,
+        "events_per_second": 1602.9988754689543,
+        "p50_ns": 15903.0,
+        "p95_ns": 94258.0,
+        "p99_ns": 667646.0,
+        "p99_9_ns": 44204043.925000004,
+        "max_ns": 91396751,
+        "packets": 96176,
+        "max_hold_ns": 0,
+        "mean_hold_ns": 0.0,
+        "drain_events_per_second": 974256.0516828977,
+        "drain_elapsed_ns": 98717375
+      },
+      "fixed": {
+        "elapsed_ns": 59997461934,
+        "events_per_second": 1603.001142044943,
+        "p50_ns": 19014.0,
+        "p95_ns": 49228.25,
+        "p99_ns": 118719.5,
+        "p99_9_ns": 1479184.4000000781,
+        "max_ns": 9787862,
+        "packets": 81342,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 4655.982313674929,
+        "drain_events_per_second": 1133789.721734527,
+        "drain_elapsed_ns": 84827017
+      },
+      "adaptive": {
+        "elapsed_ns": 59997457682,
+        "events_per_second": 1603.0012556491042,
+        "p50_ns": 14528.0,
+        "p95_ns": 58115.25,
+        "p99_ns": 251446.75,
+        "p99_9_ns": 25426512.97500054,
+        "max_ns": 71495429,
+        "packets": 91087,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 751.2077233405423,
+        "drain_events_per_second": 1017986.294485221,
+        "drain_elapsed_ns": 94476714
+      }
+    },
+    "adaptive_vs": {
+      "single": {
+        "p50_ns": {
+          "geometric_ratio": 0.9135383261019934,
+          "wins": 1
+        },
+        "p99_ns": {
+          "geometric_ratio": 0.3766168748109028,
+          "wins": 1
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 0.5752078479095969,
+          "wins": 1
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 1.0448857800028906,
+          "wins": 1
+        }
+      },
+      "fixed": {
+        "p50_ns": {
+          "geometric_ratio": 0.7640685810455454,
+          "wins": 1
+        },
+        "p99_ns": {
+          "geometric_ratio": 2.1179903048783055,
+          "wins": 0
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 17.189549169798706,
+          "wins": 0
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 0.8978616360429302,
+          "wins": 0
+        }
+      }
+    },
+    "runs": [
+      {
+        "order": [
+          "single",
+          "fixed",
+          "adaptive"
+        ],
+        "single": {
+          "elapsed_ns": 59997546768,
+          "events_per_second": 1602.9988754689543,
+          "p50_ns": 15903.0,
+          "p95_ns": 94258.0,
+          "p99_ns": 667646.0,
+          "p99_9_ns": 44204043.925000004,
+          "max_ns": 91396751,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 974256.0516828977,
+          "drain_elapsed_ns": 98717375
+        },
+        "fixed": {
+          "elapsed_ns": 59997461934,
+          "events_per_second": 1603.001142044943,
+          "p50_ns": 19014.0,
+          "p95_ns": 49228.25,
+          "p99_ns": 118719.5,
+          "p99_9_ns": 1479184.4000000781,
+          "max_ns": 9787862,
+          "packets": 81342,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 4655.982313674929,
+          "drain_events_per_second": 1133789.721734527,
+          "drain_elapsed_ns": 84827017
+        },
+        "adaptive": {
+          "elapsed_ns": 59997457682,
+          "events_per_second": 1603.0012556491042,
+          "p50_ns": 14528.0,
+          "p95_ns": 58115.25,
+          "p99_ns": 251446.75,
+          "p99_9_ns": 25426512.97500054,
+          "max_ns": 71495429,
+          "packets": 91087,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 751.2077233405423,
+          "drain_events_per_second": 1017986.294485221,
+          "drain_elapsed_ns": 94476714
+        },
+        "diagnostics": {
+          "single": {
+            "elapsed_ns": 59997455889,
+            "events_per_second": 1603.0013035541565,
+            "p50_ns": 15313.0,
+            "p95_ns": 74337.5,
+            "p99_ns": 318808.25,
+            "p99_9_ns": 2015059.1750000243,
+            "max_ns": 6520025,
+            "trace": {
+              "rx_packets": 96176,
+              "rx_p50_ns": 13131.0,
+              "rx_p99_ns": 168167.0,
+              "rx_p99_9_ns": 1631663.775000232,
+              "tail_messages": 962,
+              "sender": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 59997441257,
+                "switches": 36,
+                "off_cpu_ns": 176884,
+                "preemptions": 36,
+                "preempted_ns": 176884,
+                "tail_overlapping_preemption": 3
+              },
+              "receiver": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 59997455889,
+                "switches": 65241,
+                "off_cpu_ns": 59504802166,
+                "preemptions": 0,
+                "preempted_ns": 0,
+                "tail_overlapping_preemption": 0
+              }
+            },
+            "packets": 96176,
+            "max_hold_ns": 0,
+            "mean_hold_ns": 0.0
+          },
+          "fixed": {
+            "elapsed_ns": 59997465186,
+            "events_per_second": 1603.0010551586106,
+            "p50_ns": 19666.0,
+            "p95_ns": 63997.0,
+            "p99_ns": 209605.25,
+            "p99_9_ns": 1337752.4500000896,
+            "max_ns": 3568674,
+            "trace": {
+              "rx_packets": 81342,
+              "rx_p50_ns": 13131.0,
+              "rx_p99_ns": 147581.5599999997,
+              "rx_p99_9_ns": 1240800.901000154,
+              "tail_messages": 962,
+              "sender": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 59997446969,
+                "switches": 24,
+                "off_cpu_ns": 200309,
+                "preemptions": 24,
+                "preempted_ns": 200309,
+                "tail_overlapping_preemption": 0
+              },
+              "receiver": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 59997465186,
+                "switches": 66550,
+                "off_cpu_ns": 59577065827,
+                "preemptions": 0,
+                "preempted_ns": 0,
+                "tail_overlapping_preemption": 0
+              }
+            },
+            "packets": 81342,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 4655.982313674929
+          },
+          "adaptive": {
+            "elapsed_ns": 59997455097,
+            "events_per_second": 1603.0013247146712,
+            "p50_ns": 14618.0,
+            "p95_ns": 64903.0,
+            "p99_ns": 358274.75,
+            "p99_9_ns": 2474857.9250007537,
+            "max_ns": 74892004,
+            "trace": {
+              "rx_packets": 91087,
+              "rx_p50_ns": 12423.0,
+              "rx_p99_ns": 215666.49999999994,
+              "rx_p99_9_ns": 1524432.6640000101,
+              "tail_messages": 962,
+              "sender": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 59997440923,
+                "switches": 30,
+                "off_cpu_ns": 208691,
+                "preemptions": 30,
+                "preempted_ns": 208691,
+                "tail_overlapping_preemption": 0
+              },
+              "receiver": {
+                "cpu": {
+                  "source": "perf_event_open",
+                  "status": "unavailable",
+                  "cycles": null,
+                  "instructions": null,
+                  "cache_misses": null,
+                  "branch_misses": null
+                },
+                "trace_status": "ok",
+                "elapsed_ns": 59997455097,
+                "switches": 66923,
+                "off_cpu_ns": 59565216798,
+                "preemptions": 0,
+                "preempted_ns": 0,
+                "tail_overlapping_preemption": 0
+              }
+            },
+            "packets": 91087,
+            "max_hold_ns": 5000,
+            "mean_hold_ns": 751.2077233405423
+          }
+        }
+      }
+    ]
+  }
+}

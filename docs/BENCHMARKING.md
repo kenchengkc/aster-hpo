@@ -14,6 +14,7 @@ this checkout.
 | How does UDP batching affect packet loss and latency? | [Run the Linux comparison](ITCH.md#compare-linux-udp-receivers) · [Throughput, loss and recovery](evidence/itch-udp-2026-12-31/README.md) |
 | Does grouping messages before sending change p99 latency? | [Tune packet size and delay](ITCH.md#tune-the-number-of-messages-per-packet) · [Latency at 1× and 60×](evidence/itch-packing-2027-01-01/README.md#validation-on-the-next-minute) |
 | When should the publisher batch messages? | [Compare three policies](ITCH.md#compare-adaptive-and-fixed-packet-grouping) · [Throughput and tail latency](evidence/itch-adaptive-2027-01-01/README.md) |
+| Do slow messages overlap a CPU preemption? | [Trace Linux replay](ITCH.md#trace-linux-udp-replay) · [VM validation and hardware status](evidence/itch-linux-2027-01-01/README.md) |
 | How much work does pruning save? | [CPU results](RESULTS.md) · [Rebuild the report](#regenerate-the-archived-report-without-rerunning-optimization) |
 | When does pruning remove the optimum? | [Synthetic diagnostics](#synthetic-allocation-diagnostics) |
 | When does CUDA beat four CPU workers? | `python -m benchmarks.workflow_report` reads [saved records](evidence/cuda-launch-2026-11-04/README.md) with the standard library. [Run on a GPU](CUDA_WORKFLOW.md#full-workflow-benchmark) |

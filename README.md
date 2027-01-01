@@ -199,6 +199,12 @@ speed, it lowered median latency against fixed batches in six of six
 comparisons. Fixed batches processed more messages per second in 11
 of 12 unpaced comparisons. Aster sends one message per packet by default.
 
+The [Linux replay benchmark](docs/ITCH.md#trace-linux-udp-replay) can
+isolate the sender and receiver on separate cores. A diagnostic pass
+records kernel receive delays, CPU counters and scheduler events.
+[Linux VM validation](docs/evidence/itch-linux-2027-01-01/README.md)
+covers packet timing and scheduling. Dedicated hardware results are pending.
+
 ## Train a neural hedge
 
 This compares fixed and racing budgets on four small networks that hedge a

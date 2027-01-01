@@ -370,3 +370,91 @@ ratios and the number of rounds in which adaptive batching improved
 on each baseline.
 
 [Throughput and latency results](evidence/itch-adaptive-2027-01-01/README.md)
+
+## Trace Linux UDP replay
+
+The Linux benchmark pins the sender and receiver to separate CPUs. It
+runs the same paced and unpaced passes as the [three-policy comparison](#compare-adaptive-and-fixed-packet-grouping),
+then repeats the paced run with hardware counters, packet timestamps
+and scheduler tracing enabled. Only the first two passes contribute to
+the latency and throughput comparison.
+
+Use a dedicated Linux host with at least two cores for replay and one
+for the rest of the system. Prepare the [same two extracts](#run-a-persistent-study)
+and install the current native package. Check the CPU topology and the
+process's allowed CPUs before choosing IDs.
+
+```bash
+lscpu -e=CPU,CORE,SOCKET,NODE,ONLINE
+grep Cpus_allowed_list /proc/self/status
+cat /sys/devices/system/cpu/isolated
+cat /proc/sys/kernel/perf_event_paranoid
+```
+
+### Choose how to isolate the CPUs
+
+- `--isolation isolated` is the default with `--cpus`. It checks for
+  boot-isolated CPUs or an existing isolated cgroup v2 partition. Both
+  CPUs must be on separate cores with no other online hardware threads.
+- `--isolation partition` temporarily reserves the two selected cores
+  and all their online hardware threads in an [isolated cgroup v2 partition](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpuset).
+  This takes CPUs away from other workloads. Use it only on a machine
+  you administer and can reserve for this experiment. It needs write
+  access to the root cgroup and the original process group, with the
+  cpuset controller already enabled. The program checks the partition
+  before and after replay, moves back, removes the temporary group and
+  restores the original CPU mask. A forced kill can leave an empty
+  `aster-replay-<pid>` partition. Have the administrator verify the
+  process has exited and the group is empty before removing it.
+- `--isolation pinned` sets thread affinity only. It records
+  `isolated: false` in the manifest. Other workloads can use both CPUs.
+
+The commands below assume CPUs 2 and 3 are already isolated. Choose IDs
+from your host. Add `--isolation partition` for temporary isolation on a
+dedicated machine with the permissions above. Set numerical libraries
+to one thread before starting Python.
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m benchmarks.itch_adaptive --cpus 2 3 --input results/next.itch \
+  --start-ns 34260000000000 --output results/linux/next
+python -m benchmarks.itch_adaptive --cpus 2 3 --input results/open.itch \
+  --output results/linux/open
+```
+
+Allow about 40 minutes for both commands after setup. The default three
+rounds rotate the policies through each position. Use `--rounds 1` in a
+separate directory to check a host in one pass through the policies.
+This shorter run always uses single, fixed, then adaptive.
+
+### Read the diagnostic pass
+
+In `report.json`, each speed contains `runs`. Each run has a
+`diagnostics` entry for each policy. Check the status of each data
+source before comparing measurements.
+
+- `rx_p99_ns` measures the 99th percentile of packet delay from the
+  [Linux software receive timestamp](https://docs.kernel.org/networking/timestamping.html)
+  to the return from `recvmsg`. Both timestamps use `CLOCK_REALTIME`.
+  There is one sample per datagram. Wall-clock adjustments can affect
+  this interval. The benchmark rejects negative values.
+- Each thread's `cpu` record contains user-mode cycles, instructions,
+  cache misses and branch misses from [perf_event_open](https://man7.org/linux/man-pages/man2/perf_event_open.2.html).
+  The counts include user-space polling. Missing counters are null.
+  A multiplexed group is discarded. Check for `status: ok` on **both**
+  threads before interpreting a complete set of hardware counters.
+- `trace_status` describes per-thread scheduler switch records. An
+  incomplete trace omits the totals. `off_cpu_ns` includes waits for
+  packets. `preempted_ns` counts only involuntary switches. The
+  `tail_overlapping_preemption` count includes each message at or above
+  the traced run's p99 once per thread if its delay overlaps a preemption.
+  Overlap alone cannot identify the cause of a slow update.
+
+Each `runs/<speed>x-<round>-<policy>.npz` stores the packet delays,
+message due times and latencies, plus `sender` and `receiver` switch
+arrays. Each row gives the switch-out and switch-in times in nanoseconds
+relative to replay start and a preemption flag. Replay and scheduler
+events use the monotonic clock. The realtime packet timestamps stay
+separate.
+
+[Linux VM validation and hardware status](evidence/itch-linux-2027-01-01/README.md)

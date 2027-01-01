@@ -1,0 +1,102 @@
+{
+  "input": {
+    "initial_messages": 964440,
+    "timed_messages": 96176,
+    "initial_types": {
+      "A": 521558,
+      "C": 217,
+      "D": 383989,
+      "E": 21586,
+      "F": 7466,
+      "H": 8,
+      "I": 962,
+      "L": 381,
+      "P": 9672,
+      "Q": 8,
+      "R": 8,
+      "U": 14359,
+      "X": 4218,
+      "Y": 8
+    },
+    "timed_types": {
+      "A": 42879,
+      "C": 69,
+      "D": 39751,
+      "E": 3824,
+      "F": 119,
+      "P": 1705,
+      "U": 7688,
+      "X": 141
+    },
+    "first_ns": 34260000150815,
+    "last_ns": 34319997588644,
+    "input_bytes": 33024918,
+    "timed_bytes": 2964396,
+    "tape_sha256": "88cb1b1216f704eda3b5fe29494f509178740397fd1b446636a1ba2b844e60ff",
+    "start_ns": 34260000000000
+  },
+  "native": {
+    "compiler": "13.3.0",
+    "build_type": "Release",
+    "flags": " -O3 -DNDEBUG -fno-fast-math -ffp-contract=off",
+    "source_files": "CMakeLists.txt,include/aster/accounting.hpp,include/aster/affinity.hpp,include/aster/cpu_counters.hpp,include/aster/instruments.hpp,include/aster/itch.hpp,include/aster/itch_loopback.hpp,include/aster/market_feed.hpp,include/aster/moldudp.hpp,include/aster/multicast.hpp,include/aster/order_book.hpp,include/aster/recovery.hpp,include/aster/replay.hpp,include/aster/scheduler_trace.hpp,include/aster/spsc_queue.hpp,include/aster/training.hpp,src/accounting.cpp,src/affinity.cpp,src/bindings.cpp,src/cpu_counters.cpp,src/instruments.cpp,src/itch.cpp,src/itch_bindings.cpp,src/itch_loopback.cpp,src/market_feed.cpp,src/moldudp.cpp,src/multicast.cpp,src/order_bindings.cpp,src/replay_output.hpp,src/order_book.cpp,src/recovery.cpp,src/replay.cpp,src/scheduler_trace.cpp,src/training.cpp",
+    "source_sha256": "5ef8eb8c237e259016de8865521055c69ac7ad4cf79c505caed4699de9ca0bec",
+    "precision": "float64",
+    "fp_contract": "off",
+    "training_math": "C++ standard library"
+  },
+  "policies": {
+    "single": {
+      "max_messages": 1,
+      "max_wait_ns": 0
+    },
+    "fixed": {
+      "max_messages": 24,
+      "max_wait_ns": 5000
+    },
+    "adaptive": {
+      "max_messages": 24,
+      "max_wait_ns": 5000,
+      "adaptive": true
+    }
+  },
+  "speeds": [
+    60,
+    1
+  ],
+  "orders": [
+    [
+      "single",
+      "fixed",
+      "adaptive"
+    ]
+  ],
+  "placement": {
+    "mode": "partition",
+    "sender_cpu": 2,
+    "receiver_cpu": 3,
+    "logical_cpus": [
+      2,
+      3
+    ],
+    "source": "cpuset.cpus.partition",
+    "isolated": true
+  },
+  "environment": {
+    "revision": "e7985b23f0f73a3f72e5b0836d6d6705ccf8e0b6",
+    "dirty": false,
+    "python": "3.12.3",
+    "platform": "Linux-6.8.0-117-generic-aarch64-with-glibc2.39",
+    "machine": "aarch64",
+    "cpu_count": 4,
+    "cpu_model": "aarch64",
+    "dependencies": {
+      "numpy": "2.4.1"
+    },
+    "thread_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    }
+  }
+}

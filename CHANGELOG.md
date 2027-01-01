@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [Trace Linux UDP replay](docs/ITCH.md#trace-linux-udp-replay) on isolated
+  CPUs. A separate pass records kernel receive timestamps, scheduler
+  switches and hardware counters for the sender and receiver.
+
 - Add [adaptive packet grouping](docs/ITCH.md#compare-adaptive-and-fixed-packet-grouping)
   to the C++ replay benchmark. Compare throughput and latency against
   fixed batches and single-message packets at recorded speed and 60×.
