@@ -314,4 +314,4 @@ number of outstanding datagrams to eight, so packing can increase the
 number of messages in flight. This study does not measure network loss or
 recovery under grouping.
 
-[Search results and held-out checks](evidence/itch-packing-2027-01-01/README.md)
+[Search results](evidence/itch-packing-2027-01-01/README.md#selection-on-the-opening-minute) · [All 16 validation pairs](evidence/itch-packing-2027-01-01/README.md#validation-on-the-next-minute)

@@ -38,25 +38,60 @@ with the 24-message limit.
 
 ## Validation on the next minute
 
-**One of four blocks is complete.** The selected settings stayed fixed
-for all 96,176 messages from 09:31 to 09:32 New York time. Each row
-shows the median of two runs from the [first block](audit-1.json).
-Delays are in microseconds.
+**At 60× speed, grouping lowered p99 in all eight pairs.** At recorded
+speed, it raised median latency in every pair. The default remains
+one message per packet.
+
+We kept the 24-message limit and 5 µs deadline fixed for all 96,176
+messages from 09:31 to 09:32 New York time. The table shows the median
+of eight run-level measurements for each setting. Each run at the same
+speed and setting sent the same number of packets.
 
 | Speed | Messages per packet | Packets | p50 (µs) | p99 (µs) | p99.9 (µs) |
 | ---: | :--- | ---: | ---: | ---: | ---: |
-| 1× | 1 | 96,176 | 13.14 | 39.55 | 79.26 |
-| 1× | Up to 24 | 81,342 | 17.71 | 38.87 | 58.24 |
-| 60× | 1 | 96,176 | 25.65 | 580.70 | 949.65 |
-| 60× | Up to 24 | 31,468 | 16.45 | 41.92 | 65.50 |
+| 1× | 1 | 96,176 | 18.75 | 84.00 | 11,750.25 |
+| 1× | Up to 24 | 81,342 | 22.64 | 98.27 | 8,167.08 |
+| 60× | 1 | 96,176 | 28.27 | 906.21 | 1,578.10 |
+| 60× | Up to 24 | 31,468 | 16.66 | 89.75 | 209.41 |
 
-At 60×, grouping reduced p99 in both pairs. At recorded speed, it
-lowered p99 by less than 1 µs in each pair but raised median latency
-by about 35%. The default remains one message per packet.
+### How often did grouping help?
 
-The remaining three blocks will replay the same minute at hourly
-intervals. They test how much the timings vary on this machine.
-The study covers one market open on one trading day.
+For each pair, we divided grouped latency by the one-message control.
+A ratio below 1 means grouping was faster. The geometric mean gives
+each pair equal weight on a log scale, as in the search. Computing it
+from the eight ratios preserves the pairing between runs.
+
+| Speed | Latency | Pairs with lower latency | Geometric mean ratio | Median ratio | Range of ratios |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 1× | p50 | 0/8 | 1.255 | 1.238 | 1.096–1.428 |
+| 1× | p99 | 5/8 | 1.211 | 0.983 | 0.662–3.719 |
+| 1× | p99.9 | 6/8 | 0.706 | 0.684 | 0.0057–71.151 |
+| 60× | p50 | 8/8 | 0.496 | 0.586 | 0.292–0.745 |
+| 60× | p99 | 8/8 | 0.062 | 0.091 | 0.0010–0.406 |
+| 60× | p99.9 | 8/8 | 0.091 | 0.118 | 0.0024–0.690 |
+
+At recorded speed, the publisher scheduled an average wait of 4.66 µs
+per message. The median increase in p50 across pairs was 4.56 µs. The five
+p99 improvements were too small to offset the other three regressions
+on the search metric. In the worst pair, p99 rose from 308 µs to 1,144 µs.
+
+At 60× speed, grouping cut the packet count by 67%. The size of the
+latency improvement varied widely. In one pair the control reached a
+p99 of 92.65 ms while the grouped run measured 91.42 µs. Even the
+slowest grouped p99 of 1.67 ms beat its paired control of 19.22 ms.
+
+We repeated the calculation four times, leaving out one block each time.
+The geometric mean p99 ratio stayed between 0.043 and 0.110 at 60×
+and between 1.110 and 1.341 at recorded speed.
+
+The four blocks replayed the same minute on the same Mac over about
+nine hours. Start times varied because the last two blocks ran later
+than scheduled. At recorded speed in block 2, p99.9 exceeded 30 ms
+once with grouping and once without it. These runs show how much
+timings vary on one machine. They cannot establish a latency bound
+or predict results on another trading day.
+
+[Block 1](audit-1.json) · [Block 2](audit-2.json) · [Block 3](audit-3.json) · [Block 4](audit-4.json)
 
 ## Method and records
 
