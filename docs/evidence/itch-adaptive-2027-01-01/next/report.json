@@ -1,0 +1,468 @@
+{
+  "60": {
+    "medians": {
+      "single": {
+        "elapsed_ns": 999967041,
+        "events_per_second": 96179.16996926302,
+        "p50_ns": 57621.0,
+        "p95_ns": 2496356.25,
+        "p99_ns": 7961937.75,
+        "p99_9_ns": 12004175.125000002,
+        "max_ns": 12396244,
+        "packets": 96176,
+        "max_hold_ns": 0,
+        "mean_hold_ns": 0.0,
+        "drain_events_per_second": 257622.65223993742,
+        "drain_elapsed_ns": 373321209
+      },
+      "fixed": {
+        "elapsed_ns": 999980541,
+        "events_per_second": 96177.871525202,
+        "p50_ns": 30587.0,
+        "p95_ns": 2873144.5,
+        "p99_ns": 21232404.5,
+        "p99_9_ns": 25898633.8,
+        "max_ns": 25915009,
+        "packets": 31468,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 3666.3463026118784,
+        "drain_events_per_second": 523802.6835247592,
+        "drain_elapsed_ns": 183611125
+      },
+      "adaptive": {
+        "elapsed_ns": 1000001792,
+        "events_per_second": 96175.82765291685,
+        "p50_ns": 34430.0,
+        "p95_ns": 652771.75,
+        "p99_ns": 2262186.75,
+        "p99_9_ns": 6246699.125,
+        "max_ns": 6459300,
+        "packets": 43603,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 2590.402636832474,
+        "drain_events_per_second": 564450.689460765,
+        "drain_elapsed_ns": 170388666
+      }
+    },
+    "adaptive_vs": {
+      "single": {
+        "p50_ns": {
+          "geometric_ratio": 0.48287360518409234,
+          "wins": 2
+        },
+        "p99_ns": {
+          "geometric_ratio": 0.4645674538874324,
+          "wins": 2
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 0.5632442006334111,
+          "wins": 2
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 2.247633737815921,
+          "wins": 3
+        }
+      },
+      "fixed": {
+        "p50_ns": {
+          "geometric_ratio": 0.7062736403649338,
+          "wins": 1
+        },
+        "p99_ns": {
+          "geometric_ratio": 0.22654534573182455,
+          "wins": 2
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 0.3592566871205341,
+          "wins": 2
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 0.8750039508853749,
+          "wins": 1
+        }
+      }
+    },
+    "runs": [
+      {
+        "order": [
+          "single",
+          "fixed",
+          "adaptive"
+        ],
+        "single": {
+          "elapsed_ns": 999967041,
+          "events_per_second": 96179.16996926302,
+          "p50_ns": 196731.0,
+          "p95_ns": 14935818.75,
+          "p99_ns": 24620248.5,
+          "p99_9_ns": 28517624.750000007,
+          "max_ns": 28844151,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 191247.3872209727,
+          "drain_elapsed_ns": 502887916
+        },
+        "fixed": {
+          "elapsed_ns": 999980541,
+          "events_per_second": 96177.871525202,
+          "p50_ns": 23258.0,
+          "p95_ns": 162737.5,
+          "p99_ns": 483075.25,
+          "p99_9_ns": 846039.7500000241,
+          "max_ns": 985538,
+          "packets": 31468,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 3666.3463026118784,
+          "drain_events_per_second": 470662.8899904333,
+          "drain_elapsed_ns": 204341583
+        },
+        "adaptive": {
+          "elapsed_ns": 999970167,
+          "events_per_second": 96178.86930420795,
+          "p50_ns": 34430.0,
+          "p95_ns": 499944.25,
+          "p99_ns": 2073190.5,
+          "p99_9_ns": 6246699.125,
+          "max_ns": 6459300,
+          "packets": 43603,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 2590.402636832474,
+          "drain_events_per_second": 438523.55771477683,
+          "drain_elapsed_ns": 219317750
+        }
+      },
+      {
+        "order": [
+          "fixed",
+          "adaptive",
+          "single"
+        ],
+        "fixed": {
+          "elapsed_ns": 999977792,
+          "events_per_second": 96178.1359240426,
+          "p50_ns": 128388.0,
+          "p95_ns": 188699533.25,
+          "p99_ns": 210666461.0,
+          "p99_9_ns": 214302834.27500007,
+          "max_ns": 214770424,
+          "packets": 31468,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 3666.3463026118784,
+          "drain_events_per_second": 896661.2709056605,
+          "drain_elapsed_ns": 107260125
+        },
+        "adaptive": {
+          "elapsed_ns": 1000031083,
+          "events_per_second": 96173.01065430984,
+          "p50_ns": 27070.0,
+          "p95_ns": 3095566.5,
+          "p99_ns": 5356821.0,
+          "p99_9_ns": 9125473.375000006,
+          "max_ns": 9408500,
+          "packets": 43603,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 2590.402636832474,
+          "drain_events_per_second": 598297.5071679557,
+          "drain_elapsed_ns": 160749458
+        },
+        "single": {
+          "elapsed_ns": 999965583,
+          "events_per_second": 96179.31020331927,
+          "p50_ns": 25211.5,
+          "p95_ns": 386513.0,
+          "p99_ns": 1278254.25,
+          "p99_9_ns": 3559379.2250000094,
+          "max_ns": 3851876,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 264715.8497225054,
+          "drain_elapsed_ns": 363317875
+        }
+      },
+      {
+        "order": [
+          "adaptive",
+          "single",
+          "fixed"
+        ],
+        "adaptive": {
+          "elapsed_ns": 1000001792,
+          "events_per_second": 96175.82765291685,
+          "p50_ns": 34524.5,
+          "p95_ns": 652771.75,
+          "p99_ns": 2262186.75,
+          "p99_9_ns": 3819479.025000146,
+          "max_ns": 4586480,
+          "packets": 43603,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 2590.402636832474,
+          "drain_events_per_second": 564450.689460765,
+          "drain_elapsed_ns": 170388666
+        },
+        "single": {
+          "elapsed_ns": 999984709,
+          "events_per_second": 96177.47064970371,
+          "p50_ns": 57621.0,
+          "p95_ns": 2496356.25,
+          "p99_ns": 7961937.75,
+          "p99_9_ns": 12004175.125000002,
+          "max_ns": 12396244,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 257622.65223993742,
+          "drain_elapsed_ns": 373321209
+        },
+        "fixed": {
+          "elapsed_ns": 999983000,
+          "events_per_second": 96177.63501979534,
+          "p50_ns": 30587.0,
+          "p95_ns": 2873144.5,
+          "p99_ns": 21232404.5,
+          "p99_9_ns": 25898633.8,
+          "max_ns": 25915009,
+          "packets": 31468,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 3666.3463026118784,
+          "drain_events_per_second": 523802.6835247592,
+          "drain_elapsed_ns": 183611125
+        }
+      }
+    ]
+  },
+  "1": {
+    "medians": {
+      "single": {
+        "elapsed_ns": 59997455791,
+        "events_per_second": 1603.0013061725028,
+        "p50_ns": 20263.0,
+        "p95_ns": 113248.5,
+        "p99_ns": 594361.75,
+        "p99_9_ns": 18115472.82500046,
+        "max_ns": 50841565,
+        "packets": 96176,
+        "max_hold_ns": 0,
+        "mean_hold_ns": 0.0,
+        "drain_events_per_second": 428433.01666549017,
+        "drain_elapsed_ns": 224483166
+      },
+      "fixed": {
+        "elapsed_ns": 59997476584,
+        "events_per_second": 1603.0007506290358,
+        "p50_ns": 26141.0,
+        "p95_ns": 250701.25,
+        "p99_ns": 1495654.0,
+        "p99_9_ns": 14994747.375000399,
+        "max_ns": 71255893,
+        "packets": 81342,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 4655.982313674929,
+        "drain_events_per_second": 512104.5044190605,
+        "drain_elapsed_ns": 187805417
+      },
+      "adaptive": {
+        "elapsed_ns": 59997464708,
+        "events_per_second": 1603.0010679297252,
+        "p50_ns": 19179.0,
+        "p95_ns": 203326.75,
+        "p99_ns": 1650663.25,
+        "p99_9_ns": 11248848.500001581,
+        "max_ns": 23236379,
+        "packets": 91087,
+        "max_hold_ns": 5000,
+        "mean_hold_ns": 751.2077233405423,
+        "drain_events_per_second": 364167.6178849345,
+        "drain_elapsed_ns": 264098166
+      }
+    },
+    "adaptive_vs": {
+      "single": {
+        "p50_ns": {
+          "geometric_ratio": 0.9745871204415157,
+          "wins": 2
+        },
+        "p99_ns": {
+          "geometric_ratio": 1.9175087641480077,
+          "wins": 2
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 1.7998084060364767,
+          "wins": 2
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 0.914794464404818,
+          "wins": 1
+        }
+      },
+      "fixed": {
+        "p50_ns": {
+          "geometric_ratio": 0.7759855079456053,
+          "wins": 3
+        },
+        "p99_ns": {
+          "geometric_ratio": 0.9155203406747648,
+          "wins": 2
+        },
+        "p99_9_ns": {
+          "geometric_ratio": 0.7261005412227348,
+          "wins": 2
+        },
+        "drain_events_per_second": {
+          "geometric_ratio": 0.70126663668452,
+          "wins": 0
+        }
+      }
+    },
+    "runs": [
+      {
+        "order": [
+          "single",
+          "fixed",
+          "adaptive"
+        ],
+        "single": {
+          "elapsed_ns": 59997470166,
+          "events_per_second": 1603.000922103913,
+          "p50_ns": 22800.5,
+          "p95_ns": 338509.75,
+          "p99_ns": 2203531.0,
+          "p99_9_ns": 18115472.82500046,
+          "max_ns": 50841565,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 322852.507985863,
+          "drain_elapsed_ns": 297894542
+        },
+        "fixed": {
+          "elapsed_ns": 59997470875,
+          "events_per_second": 1603.0009031609868,
+          "p50_ns": 27176.0,
+          "p95_ns": 334491.25,
+          "p99_ns": 2223700.0,
+          "p99_9_ns": 14917341.30000086,
+          "max_ns": 71255893,
+          "packets": 81342,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 4655.982313674929,
+          "drain_events_per_second": 436802.7777052367,
+          "drain_elapsed_ns": 220181750
+        },
+        "adaptive": {
+          "elapsed_ns": 59997453625,
+          "events_per_second": 1603.001364043306,
+          "p50_ns": 22561.5,
+          "p95_ns": 335545.5,
+          "p99_ns": 1650663.25,
+          "p99_9_ns": 11248848.500001581,
+          "max_ns": 23236379,
+          "packets": 91087,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 751.2077233405423,
+          "drain_events_per_second": 364167.6178849345,
+          "drain_elapsed_ns": 264098166
+        }
+      },
+      {
+        "order": [
+          "fixed",
+          "adaptive",
+          "single"
+        ],
+        "fixed": {
+          "elapsed_ns": 59997947333,
+          "events_per_second": 1602.988173348747,
+          "p50_ns": 24577.0,
+          "p95_ns": 250701.25,
+          "p99_ns": 1495654.0,
+          "p99_9_ns": 14994747.375000399,
+          "max_ns": 84002318,
+          "packets": 81342,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 4655.982313674929,
+          "drain_events_per_second": 512104.5044190605,
+          "drain_elapsed_ns": 187805417
+        },
+        "adaptive": {
+          "elapsed_ns": 59997464708,
+          "events_per_second": 1603.0010679297252,
+          "p50_ns": 19179.0,
+          "p95_ns": 143224.75,
+          "p99_ns": 584558.0,
+          "p99_9_ns": 2660526.3500001417,
+          "max_ns": 7528497,
+          "packets": 91087,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 751.2077233405423,
+          "drain_events_per_second": 379048.22148718964,
+          "drain_elapsed_ns": 253730250
+        },
+        "single": {
+          "elapsed_ns": 59997452708,
+          "events_per_second": 1603.0013885435503,
+          "p50_ns": 19076.0,
+          "p95_ns": 113248.5,
+          "p99_ns": 594361.75,
+          "p99_9_ns": 25699104.100002933,
+          "max_ns": 68041839,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 428973.0932051003,
+          "drain_elapsed_ns": 224200542
+        }
+      },
+      {
+        "order": [
+          "adaptive",
+          "single",
+          "fixed"
+        ],
+        "adaptive": {
+          "elapsed_ns": 59997507625,
+          "events_per_second": 1602.9999212821467,
+          "p50_ns": 18854.0,
+          "p95_ns": 203326.75,
+          "p99_ns": 1825066.0,
+          "p99_9_ns": 54613246.17500196,
+          "max_ns": 86841158,
+          "packets": 91087,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 751.2077233405423,
+          "drain_events_per_second": 329072.767779432,
+          "drain_elapsed_ns": 292263625
+        },
+        "single": {
+          "elapsed_ns": 59997455791,
+          "events_per_second": 1603.0013061725028,
+          "p50_ns": 20263.0,
+          "p95_ns": 55642.0,
+          "p99_ns": 190714.0,
+          "p99_9_ns": 602181.1250000037,
+          "max_ns": 1911908,
+          "packets": 96176,
+          "max_hold_ns": 0,
+          "mean_hold_ns": 0.0,
+          "drain_events_per_second": 428433.01666549017,
+          "drain_elapsed_ns": 224483166
+        },
+        "fixed": {
+          "elapsed_ns": 59997476584,
+          "events_per_second": 1603.0007506290358,
+          "p50_ns": 26141.0,
+          "p95_ns": 71738.5,
+          "p99_ns": 690006.75,
+          "p99_9_ns": 19087663.175000012,
+          "max_ns": 25977917,
+          "packets": 81342,
+          "max_hold_ns": 5000,
+          "mean_hold_ns": 4655.982313674929,
+          "drain_events_per_second": 588835.8087404771,
+          "drain_elapsed_ns": 163332458
+        }
+      }
+    ]
+  }
+}

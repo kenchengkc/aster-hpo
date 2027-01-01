@@ -315,3 +315,58 @@ number of messages in flight. This study does not measure network loss or
 recovery under grouping.
 
 [Search results](evidence/itch-packing-2027-01-01/README.md#selection-on-the-opening-minute) · [All 16 validation pairs](evidence/itch-packing-2027-01-01/README.md#validation-on-the-next-minute)
+
+## Compare adaptive and fixed packet grouping
+
+The adaptive sender uses the gap between the two most recent message
+arrivals. It sends the first timed message immediately. When starting a
+new packet, it also sends immediately if the preceding gap exceeded
+5 µs. Otherwise it uses the [fixed policy](#tune-the-number-of-messages-per-packet)
+selected on the opening minute, with up to 24 messages and a 5 µs
+deadline. The limit applies to scaled replay time at both speeds.
+
+For example, messages arrive at 0, 1, 3 and 20 µs. The sender releases
+the first at 0. The 1 µs gap starts a batch that includes the third
+message. It leaves at 6 µs. After the 17 µs gap the sender releases
+the fourth message immediately. A burst of only two messages can still
+leave the second waiting for the entire deadline.
+
+Use the [two extracts](#run-a-persistent-study) and install the current
+native package. Run the commands separately on an idle machine. Each
+command needs a new output directory and takes at least nine minutes
+on a full minute of data.
+
+```bash
+python -m pip install ./native
+python -m benchmarks.itch_adaptive --input results/next.itch \
+  --start-ns 34260000000000 --output results/adaptive/next
+python -m benchmarks.itch_adaptive --input results/open.itch \
+  --output results/adaptive/open
+```
+
+Each command runs three rounds at 60× and three at recorded speed.
+The single-message, fixed and adaptive publishers each run first,
+second and third once per speed. The receiver reads one datagram at a
+time. Every pass checks the book, quotes and policy results against
+Python.
+
+- **Paced replay** measures completed messages per second and the
+  delay from each message's original scaled arrival through its book
+  update and quote capture. Late sends and time waiting to form a
+  packet count toward latency.
+- **Unpaced replay** sends the same sequence of datagrams as fast as
+  the eight-packet window permits. It skips the per-message latency
+  clock. This measures how fast the local pipeline can process those
+  packets when it does not wait for scheduled arrivals.
+
+Both passes prepare the datagrams before timing. The unpaced run keeps
+the packet boundaries that the original 1× or 60× schedule produced.
+Increasing the number of messages per packet also increases how many
+messages can be in flight.
+
+Each directory contains `manifest.json`, records for every round in
+`runs/` and a final `report.json`. The report gives medians, paired
+ratios and the number of rounds in which adaptive batching improved
+on each baseline.
+
+[Throughput and latency results](evidence/itch-adaptive-2027-01-01/README.md)

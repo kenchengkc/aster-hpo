@@ -191,12 +191,13 @@ keeps single-packet reads as the default. In a separate test, it recovered
 all 2,712 messages deliberately withheld across 12 passes.
 [Linux packet loss, latency and recovery](docs/evidence/itch-udp-2026-12-31/README.md)
 
-The [packet grouping study](docs/evidence/itch-packing-2027-01-01/README.md#validation-on-the-next-minute)
-tested a simulated publisher that sends up to 24 messages together and
-waits up to 5 µs. At 60× replay speed, grouping lowered p99 latency in
-all eight comparisons on the next minute of Nasdaq data. At recorded
-speed, it raised median latency in all eight. Aster sends one message
-per packet by default.
+The [packet grouping study](docs/evidence/itch-packing-2027-01-01/README.md)
+selected a limit of 24 messages per packet with a 5 µs deadline.
+An [adaptive sender](docs/evidence/itch-adaptive-2027-01-01/README.md)
+sends the first message after a longer gap immediately. At recorded
+speed, it lowered median latency against fixed batches in six of six
+comparisons. Fixed batches processed more messages per second in 11
+of 12 unpaced comparisons. Aster sends one message per packet by default.
 
 ## Train a neural hedge
 

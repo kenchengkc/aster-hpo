@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add [adaptive packet grouping](docs/ITCH.md#compare-adaptive-and-fixed-packet-grouping)
+  to the C++ replay benchmark. Compare throughput and latency against
+  fixed batches and single-message packets at recorded speed and 60×.
+
 - Tune [MoldUDP64 packet size and delay](docs/ITCH.md#tune-the-number-of-messages-per-packet)
   with a persistent Aster study. Each message keeps its original deadline.
   The selected policy runs on a separate minute of Nasdaq data.
