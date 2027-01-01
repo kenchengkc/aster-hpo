@@ -60,10 +60,13 @@ struct Measurement : UdpStats {
     std::vector<std::int64_t> latency_ns;
 };
 
+// Adaptive grouping sends the first message after an idle gap immediately.
+// Drain mode retains the speed-dependent packet boundaries but skips pacing and latency samples.
 Measurement measure_itch(itch::Bytes frames, std::uint64_t start_ns, std::uint32_t speed,
                          bool multicast, bool capture, std::size_t batch_size = 1,
                          std::size_t drop_every = 0, const RecoveryServer& recovery = std::nullopt,
-                         std::size_t max_messages = 1, std::int64_t max_wait_ns = 0);
+                         std::size_t max_messages = 1, std::int64_t max_wait_ns = 0,
+                         bool adaptive = false, bool drain = false);
 
 struct LossProbe {
     std::size_t sent = 0, received = 0, duplicates = 0, batches = 0;

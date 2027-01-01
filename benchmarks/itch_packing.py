@@ -85,6 +85,33 @@ def _summary(rows):
     }
 
 
+def measure_policy(data, info, reference, speed, config):
+    run = native._core._measure_itch(
+        data,
+        start_ns=info["start_ns"],
+        speed=speed,
+        multicast=True,
+        capture=True,
+        **config,
+    )
+    pace = 0 if config.get("drain") else speed
+    result, metrics, _ = summarize_measurement(run, info, "multicast", pace)
+    verify(result, reference, capture=True)
+    n = info["timed_messages"]
+    if not run["packets"] <= n <= run["packets"] * config["max_messages"]:
+        raise ValueError("Inconsistent datagram count")
+    if not 0 <= run["max_hold_ns"] <= config["max_wait_ns"]:
+        raise ValueError("Packet exceeded its planned deadline")
+    if pace and metrics["p99_ns"] <= 0:
+        raise ValueError("A positive p99 is required for the paired ratio")
+    return {
+        **metrics,
+        "packets": run["packets"],
+        "max_hold_ns": run["max_hold_ns"],
+        "mean_hold_ns": run["total_hold_ns"] / n,
+    }
+
+
 class PairedReplay:
     def __init__(self, data, info, reference, speed, folder):
         self.data = data
@@ -93,31 +120,6 @@ class PairedReplay:
         self.speed = speed
         self.folder = folder
 
-    def measure(self, config):
-        run = native._core._measure_itch(
-            self.data,
-            start_ns=self.info["start_ns"],
-            speed=self.speed,
-            multicast=True,
-            capture=True,
-            **config,
-        )
-        result, metrics, _ = summarize_measurement(run, self.info, "multicast", self.speed)
-        verify(result, self.reference, capture=True)
-        n = self.info["timed_messages"]
-        if not run["packets"] <= n <= run["packets"] * config["max_messages"]:
-            raise ValueError("Inconsistent datagram count")
-        if not 0 <= run["max_hold_ns"] <= config["max_wait_ns"]:
-            raise ValueError("Packet exceeded its planned deadline")
-        if metrics["p99_ns"] <= 0:
-            raise ValueError("A positive p99 is required for the paired ratio")
-        return {
-            **metrics,
-            "packets": run["packets"],
-            "max_hold_ns": run["max_hold_ns"],
-            "mean_hold_ns": run["total_hold_ns"] / n,
-        }
-
     def path(self, config, index):
         return self.folder / f"{config['max_messages']}-{config['max_wait_ns']}-{index}.json"
 
@@ -125,7 +127,8 @@ class PairedReplay:
         order = ("control", "candidate") if replication.index % 2 == 0 else ("candidate", "control")
         row = {"index": replication.index, "first": order[0], "started_at": time.time()}
         for side in order:
-            row[side] = self.measure(CONTROL if side == "control" else config)
+            policy = CONTROL if side == "control" else config
+            row[side] = measure_policy(self.data, self.info, self.reference, self.speed, policy)
         # Publish both timings before Aster commits the numeric loss. A retry
         # replaces an orphaned pair, never an already accepted observation.
         write_json(self.path(config, replication.index), row)

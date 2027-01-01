@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(aster_native VERSION 0.9.0 LANGUAGES CXX)
+project(aster_native VERSION 0.10.0 LANGUAGES CXX)
 
 option(ASTER_BUILD_PYTHON "Build the optional Python companion" OFF)
 option(ASTER_BUILD_TESTS "Build native correctness tests" ON)

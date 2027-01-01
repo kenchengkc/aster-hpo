@@ -220,16 +220,20 @@ Schedule prepare(Bytes frames, std::uint64_t start_ns, std::uint32_t speed, bool
 }
 
 void coalesce(Schedule& schedule, std::size_t max_messages, std::int64_t max_wait_ns,
-              Measurement& stats) {
+              bool adaptive, Measurement& stats) {
     constexpr std::size_t payload_limit = 1472 - mold::header_size;
     auto frames = schedule.timed;
     const auto& due = schedule.due;
     for (std::size_t first = 0; first < due.size();) {
         const auto before = frames;
         itch::next_frame(frames);
+        // Decide from the preceding interarrival gap, including messages inside
+        // the previous packet. An idle sender never waits for a second arrival.
+        const bool immediate = adaptive && (!first || due[first] - due[first - 1] > max_wait_ns);
+        const auto limit = immediate ? std::size_t{1} : max_messages;
         auto release = due[first] + max_wait_ns;
         auto end = first + 1;
-        while (end < due.size() && end - first < max_messages && due[end] <= release) {
+        while (end < due.size() && end - first < limit && due[end] <= release) {
             auto after = frames;
             itch::next_frame(after);
             if (before.size() - after.size() > payload_limit) {
@@ -240,7 +244,7 @@ void coalesce(Schedule& schedule, std::size_t max_messages, std::int64_t max_wai
             frames = after;
             ++end;
         }
-        if (end - first == max_messages) release = due[end - 1];
+        if (end - first == limit) release = due[end - 1];
         const auto payload = before.first(before.size() - frames.size());
         const auto seq = schedule.initial_messages + first + 1;
         const auto count = static_cast<std::uint16_t>(end - first);
@@ -294,12 +298,15 @@ Received receive_itch(const std::string& group, std::uint16_t port,
 Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t speed,
                          bool multicast, bool capture, std::size_t batch_size,
                          std::size_t drop_every, const RecoveryServer& recovery,
-                         std::size_t max_messages, std::int64_t max_wait_ns) {
+                         std::size_t max_messages, std::int64_t max_wait_ns,
+                         bool adaptive, bool drain) {
     if (max_messages < 1 || max_messages > 32)
         throw std::invalid_argument("max_messages must be in 1..32");
     if (max_wait_ns < 0 || max_wait_ns > 1'000'000)
         throw std::invalid_argument("max_wait_ns must be in 0..1000000");
-    if ((max_messages != 1 || max_wait_ns) && (!multicast || !speed || drop_every || recovery))
+    if (adaptive && (max_messages < 2 || !max_wait_ns))
+        throw std::invalid_argument("Adaptive grouping requires max_messages >= 2 and max_wait_ns > 0");
+    if ((max_messages != 1 || max_wait_ns || drain) && (!multicast || !speed || drop_every || recovery))
         throw std::invalid_argument("Packet grouping requires paced multicast without loss or recovery");
     if (!multicast && (drop_every || recovery || batch_size != 1))
         throw std::invalid_argument("UDP options require multicast");
@@ -308,7 +315,11 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
     Measurement run;
     auto schedule = prepare(frames, start_ns, speed, multicast && max_messages == 1,
                             drop_every, &market);
-    if (max_messages > 1) coalesce(schedule, max_messages, max_wait_ns, run);
+    if (max_messages > 1) coalesce(schedule, max_messages, max_wait_ns, adaptive, run);
+    if (drain) {
+        for (auto& packet : schedule.packets) packet.due_ns = 0;
+        schedule.due.clear();
+    }
     run.initial_messages = schedule.initial_messages;
     run.timed_messages = schedule.timed_messages;
     run.first_ns = schedule.first_ns;
@@ -325,7 +336,7 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
                     if (i >= run.timed_messages)
                         throw std::runtime_error("Unexpected extra loopback message");
                     market.apply(itch::decode(itch::next_frame(payload)));
-                    if (speed) run.latency_ns[i] = elapsed(start) - due[i];
+                    if (!due.empty()) run.latency_ns[i] = elapsed(start) - due[i];
                     ++i;
                 }
             });

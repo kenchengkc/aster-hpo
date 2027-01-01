@@ -35,6 +35,12 @@ def tape(tmp_path):
     [
         ({}, 5, [0] * 5),
         ({"max_messages": 8, "max_wait_ns": 0}, 4, [0] * 5),
+        # First arrival leaves alone. A tie starts a batch and the long gap resets it.
+        (
+            {"max_messages": 8, "max_wait_ns": 250_000, "adaptive": True},
+            4,
+            [0, 250_000, 0, 0, 0],
+        ),
         # Both partial packets wait for the timer, including the final one at EOF.
         (
             {"max_messages": 8, "max_wait_ns": 1_000_000},
@@ -60,6 +66,34 @@ def test_packet_deadlines_preserve_message_latency_and_quotes(tape, options, pac
     assert samples.size == run["timed_messages"] == len(DUE_NS)
     assert np.all(samples >= holds)
     assert np.all(np.diff(samples + DUE_NS) >= 0)
+
+
+def test_adaptive_comparison_replays_each_packet_plan_without_pacing(tape, tmp_path):
+    from benchmarks.itch_adaptive import run
+
+    output = tmp_path / "comparison"
+    report = run(tape, output, start_ns=100)
+    assert set(report) == {"1", "60"}
+    for speed, result in report.items():
+        rows = result["runs"]
+        assert len(rows) == 3
+        for position in range(3):
+            assert {r["order"][position] for r in rows} == {"single", "fixed", "adaptive"}
+        for row in rows:
+            assert row["single"]["packets"] == 5
+            assert row["fixed"]["packets"] == (4 if speed == "1" else 3)
+            assert row["adaptive"]["packets"] == (5 if speed == "1" else 4)
+            for name in row["order"]:
+                m = row[name]
+                assert m["p99_9_ns"] >= m["p99_ns"] > 0
+                assert m["events_per_second"] == 5e9 / m["elapsed_ns"]
+                assert m["drain_events_per_second"] == 5e9 / m["drain_elapsed_ns"]
+        for other in ("fixed", "single"):
+            assert result["adaptive_vs"][other]["p99_ns"]["wins"] == sum(
+                r["adaptive"]["p99_ns"] < r[other]["p99_ns"] for r in rows
+            )
+    with pytest.raises(FileExistsError):
+        run(tape, output, start_ns=100)
 
 
 @pytest.mark.parametrize(("multicast", "drop_every"), [(False, 0), (True, 2)])

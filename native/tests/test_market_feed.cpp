@@ -3,6 +3,7 @@
 #include "aster/multicast.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <chrono>
 #include <future>
@@ -92,9 +93,11 @@ void verify(const feed::MarketResult& result) {
 void invalid_packet_settings(const Buffer& tape) {
     const auto reject = [&](std::size_t count, std::int64_t wait, bool multicast = true,
                             std::uint32_t speed = 1, std::size_t drop = 0,
-                            const feed::RecoveryServer& recovery = std::nullopt) {
+                            const feed::RecoveryServer& recovery = std::nullopt,
+                            bool adaptive = false) {
         try {
-            feed::measure_itch(tape, 8, speed, multicast, false, 1, drop, recovery, count, wait);
+            feed::measure_itch(tape, 8, speed, multicast, false, 1, drop, recovery, count, wait,
+                               adaptive);
         } catch (const std::invalid_argument&) {
             return;
         }
@@ -108,6 +111,9 @@ void invalid_packet_settings(const Buffer& tape) {
     reject(2, 1, true, 0);
     reject(2, 1, true, 1, 2);
     reject(2, 1, true, 1, 0, std::pair{"127.0.0.1", 1234});
+    reject(1, 5, true, 1, 0, std::nullopt, true);
+    reject(2, 0, true, 1, 0, std::nullopt, true);
+    reject(2, 5, true, 0, 0, std::nullopt, true);
 }
 
 #if defined(__linux__) || defined(__APPLE__)
@@ -166,9 +172,10 @@ void subscription(const Buffer& tape) {
 
 void packet_timing(const Buffer& tape) {
     const auto check_plan = [&](std::uint32_t speed, std::size_t count, std::int64_t wait,
-                                std::size_t packets, std::int64_t maximum, std::int64_t total) {
+                                std::size_t packets, std::int64_t maximum, std::int64_t total,
+                                bool adaptive = false) {
         const auto run = feed::measure_itch(tape, 4, speed, true, true, 1, 0, std::nullopt,
-                                            count, wait);
+                                            count, wait, adaptive);
         verify(run.result);
         check(run.initial_messages == 3 && run.timed_messages == 7 && run.latency_ns.size() == 7,
               "Packetization changed the measured message window");
@@ -183,6 +190,10 @@ void packet_timing(const Buffer& tape) {
     // The scaled arrivals are 0, 0, 1, 1, 2, 2, 3 ns. A zero timer groups only ties.
     check_plan(2, 8, 0, 4, 0, 0);
     check_plan(2, 8, 1, 2, 1, 4);
+    // The warm-up messages cannot trigger a batch. Send 0 alone, then [1,2,3] and [4,5,6].
+    check_plan(1, 3, 10, 3, 2, 6, true);
+    // The first 0 leaves immediately even with a tie. Then [0,1,1] and [2,2,3].
+    check_plan(2, 8, 1, 3, 1, 3, true);
 
     // A 1500-byte IPv4 datagram fits 27 length-prefixed 50-byte imbalance messages.
     Buffer large(32 * 52);
@@ -200,6 +211,20 @@ void packet_timing(const Buffer& tape) {
         const auto release = i < 27 ? 27 : 1'000'027;
         check(run.latency_ns[i] + i >= release, "Message completed before scheduled release");
     }
+    const auto adaptive = feed::measure_itch(large, 0, 1, true, false, 1, 0, std::nullopt,
+                                             32, 1'000'000, true);
+    // The first frame leaves alone, then 27 fit before the last four start a new timer.
+    check(adaptive.packets == 3 && adaptive.total_hold_ns == 378 + 4'000'000 - 6,
+          "Adaptive packets exceeded the UDP payload limit");
+
+    constexpr std::array<std::uint8_t, 8> arrivals{0, 20, 24, 26, 34, 34, 42, 50};
+    large.resize(arrivals.size() * 52);
+    for (std::size_t i = 0; i < arrivals.size(); ++i) large[i * 52 + 12] = arrivals[i];
+    // At 2x only [12,13] and the second 17 wait, for 2+1 and 2 ns respectively.
+    const auto bursts = feed::measure_itch(large, 0, 2, true, false, 1, 0, std::nullopt,
+                                           8, 2, true);
+    check(bursts.packets == 7 && bursts.max_hold_ns == 2 && bursts.total_hold_ns == 5,
+          "Adaptive batching failed to reset after a quiet gap");
 }
 #endif
 } // namespace
