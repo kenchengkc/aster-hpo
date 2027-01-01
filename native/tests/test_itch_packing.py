@@ -1,5 +1,6 @@
 """Check publisher deadlines against per-message latency on multicast loopback."""
 
+import os
 import struct
 import sys
 
@@ -94,6 +95,53 @@ def test_adaptive_comparison_replays_each_packet_plan_without_pacing(tape, tmp_p
             )
     with pytest.raises(FileExistsError):
         run(tape, output, start_ns=100)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux socket timestamps and affinity")
+def test_linux_diagnostic_pass_is_separate_and_restores_affinity(tape, tmp_path):
+    from benchmarks.itch_adaptive import run
+
+    allowed = sorted(os.sched_getaffinity(0))
+    if len(allowed) < 2:
+        pytest.skip("Need two allowed CPUs")
+    output = tmp_path / "pinned"
+    report = run(tape, output, start_ns=100, cpus=allowed[:2], isolation="pinned", rounds=1)
+    assert sorted(os.sched_getaffinity(0)) == allowed
+    for speed, group in report.items():
+        (row,) = group["runs"]
+        for name, sample in row["diagnostics"].items():
+            assert "trace" not in row[name]
+            trace = sample["trace"]
+            assert trace["rx_packets"] == row[name]["packets"]
+            assert trace["rx_p99_ns"] >= trace["rx_p50_ns"] >= 0
+            with np.load(output / "runs" / f"{speed}x-0-{name}.npz") as raw:
+                np.testing.assert_array_equal(raw["message_due_ns"], np.array(DUE_NS) // int(speed))
+                for role in ("sender", "receiver"):
+                    assert trace[role]["cpu"]["source"] == "perf_event_open"
+                    if trace[role]["trace_status"] == "ok":
+                        assert trace[role]["switches"] == len(raw[role])
+                    else:
+                        assert "switches" not in trace[role]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux affinity")
+@pytest.mark.parametrize("bad_sender", [False, True])
+def test_pin_failure_releases_other_thread(tape, bad_sender):
+    allowed = os.sched_getaffinity(0)
+    cpus = [min(allowed), 1_000_000]
+    if bad_sender:
+        cpus.reverse()
+    with pytest.raises(ValueError, match="allowed set"):
+        native._core._measure_itch(
+            np.memmap(tape, mode="r", dtype=np.uint8),
+            start_ns=100,
+            speed=1,
+            multicast=True,
+            capture=True,
+            sender_cpu=cpus[0],
+            receiver_cpu=cpus[1],
+        )
+    assert os.sched_getaffinity(0) == allowed
 
 
 @pytest.mark.parametrize(("multicast", "drop_every"), [(False, 0), (True, 2)])

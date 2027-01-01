@@ -85,7 +85,9 @@ def _summary(rows):
     }
 
 
-def measure_policy(data, info, reference, speed, config):
+def measure_policy(data, info, reference, speed, config, *, trace_path=None):
+    if trace_path is not None:
+        config = {**config, "diagnose": True}
     run = native._core._measure_itch(
         data,
         start_ns=info["start_ns"],
@@ -104,6 +106,10 @@ def measure_policy(data, info, reference, speed, config):
         raise ValueError("Packet exceeded its planned deadline")
     if pace and metrics["p99_ns"] <= 0:
         raise ValueError("A positive p99 is required for the paired ratio")
+    if trace_path is not None:
+        from .itch_trace import trace_summary
+
+        metrics["trace"] = trace_summary(run, trace_path, metrics["p99_ns"])
     return {
         **metrics,
         "packets": run["packets"],

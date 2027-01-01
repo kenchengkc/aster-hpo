@@ -299,7 +299,12 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
                          bool multicast, bool capture, std::size_t batch_size,
                          std::size_t drop_every, const RecoveryServer& recovery,
                          std::size_t max_messages, std::int64_t max_wait_ns,
-                         bool adaptive, bool drain) {
+                         bool adaptive, bool drain, LoopOptions options) {
+    if ((options.sender_cpu != -1 || options.receiver_cpu != -1 || options.profile) &&
+        (!multicast || drop_every || recovery))
+        throw std::invalid_argument("CPU placement and tracing require lossless multicast");
+    if (options.profile && (!speed || drain))
+        throw std::invalid_argument("Diagnostics require paced replay");
     if (max_messages < 1 || max_messages > 32)
         throw std::invalid_argument("max_messages must be in 1..32");
     if (max_wait_ns < 0 || max_wait_ns > 1'000'000)
@@ -342,9 +347,10 @@ Measurement measure_itch(Bytes frames, std::uint64_t start_ns, std::uint32_t spe
             });
             if (status != mold::Status::data || stream.next() != run.initial_messages + i + 1)
                 throw std::runtime_error("Unexpected loopback packet");
-        }, batch_size);
+        }, batch_size, false, options);
         if (i != run.timed_messages) throw std::runtime_error("Incomplete loopback replay");
         run.elapsed_ns = timing.elapsed_ns;
+        if (options.profile) options.profile->message_due_ns = std::move(schedule.due);
         run.batches = timing.batches;
         run.packets = schedule.packets.size();
         stream.report(run);

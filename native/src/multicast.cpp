@@ -7,6 +7,8 @@
 #include <array>
 #include <cerrno>
 #include <chrono>
+#include <cstring>
+#include <ctime>
 #include <stdexcept>
 #include <system_error>
 #include <vector>
@@ -46,6 +48,11 @@ struct MulticastReceiver::Buffers {
 
 MulticastReceiver::~MulticastReceiver() = default;
 
+std::int64_t MulticastReceiver::last_rx_delay_ns() const {
+    if (rx_delay_ns_ < 0) throw std::logic_error("No multicast receive timestamp available");
+    return rx_delay_ns_;
+}
+
 #if defined(__APPLE__) || defined(__linux__)
 namespace {
 [[noreturn]] void fail(const char* operation) {
@@ -70,6 +77,23 @@ sockaddr_in endpoint(in_addr ip, std::uint16_t port) {
 void set_option(int fd, int level, int key, const auto& value, const char* name) {
     if (setsockopt(fd, level, key, &value, sizeof(value)) < 0) fail(name);
 }
+
+#if defined(__linux__)
+std::int64_t rx_delay(msghdr& message, timespec now) {
+    if (message.msg_flags & MSG_CTRUNC)
+        throw std::runtime_error("Truncated multicast timestamp");
+    const auto* header = CMSG_FIRSTHDR(&message);
+    if (!header || header->cmsg_level != SOL_SOCKET || header->cmsg_type != SO_TIMESTAMPNS ||
+        header->cmsg_len != CMSG_LEN(sizeof(timespec)) || header->cmsg_len > message.msg_controllen)
+        throw std::runtime_error("Missing or invalid multicast timestamp");
+    timespec stamp;
+    std::memcpy(&stamp, CMSG_DATA(header), sizeof(stamp));
+    const auto seconds = static_cast<std::int64_t>(now.tv_sec) - stamp.tv_sec;
+    const auto delay = seconds * 1'000'000'000 + now.tv_nsec - stamp.tv_nsec;
+    if (delay < 0) throw std::runtime_error("CLOCK_REALTIME moved behind multicast timestamp");
+    return delay;
+}
+#endif
 
 // A blocking recvmmsg timeout can hang on a partially filled batch. Wait for
 // readability against a single deadline and drain only what is available.
@@ -110,10 +134,14 @@ detail::UdpSocket::UdpSocket() {
 detail::UdpSocket::~UdpSocket() { close(fd_); }
 
 MulticastReceiver::MulticastReceiver(const std::string& group, std::uint16_t port,
-                                     const std::string& interface_address, std::size_t batch_size) {
+                                     const std::string& interface_address, std::size_t batch_size,
+                                     bool timestamps) : timestamps_(timestamps) {
     if (!batch_size || batch_size > 64)
         throw std::invalid_argument("Multicast batch size must be between 1 and 64");
+    if (timestamps && batch_size != 1)
+        throw std::invalid_argument("Multicast timestamps require single-datagram reads");
 #if !defined(__linux__)
+    if (timestamps) throw std::invalid_argument("Multicast timestamps require Linux");
     if (batch_size > 1) throw std::invalid_argument("Batched multicast requires Linux recvmmsg");
 #endif
     ip_mreq membership{ipv4(group), ipv4(interface_address)};
@@ -127,6 +155,7 @@ MulticastReceiver::MulticastReceiver(const std::string& group, std::uint16_t por
     set_option(fd_, SOL_SOCKET, SO_REUSEADDR, 1, "SO_REUSEADDR");
 #if defined(__linux__)
     set_option(fd_, IPPROTO_IP, IP_MULTICAST_ALL, 0, "IP_MULTICAST_ALL");
+    if (timestamps) set_option(fd_, SOL_SOCKET, SO_TIMESTAMPNS, 1, "SO_TIMESTAMPNS");
 #endif
     // Bind the group itself so an unrelated datagram on this port cannot enter the feed.
     auto address = endpoint(membership.imr_multiaddr, port);
@@ -145,6 +174,22 @@ std::size_t MulticastReceiver::receive(std::span<std::uint8_t> dst, int timeout_
     msghdr message{};
     message.msg_iov = &buffer;
     message.msg_iovlen = 1;
+#if defined(__linux__)
+    if (timestamps_) {
+        alignas(cmsghdr) unsigned char control[CMSG_SPACE(sizeof(timespec))];
+        timespec now;
+        const auto count = receive_ready(fd_, timeout_ms, "recvmsg", [&] {
+            message.msg_control = control;
+            message.msg_controllen = sizeof(control);
+            const auto size = recvmsg(fd_, &message, MSG_DONTWAIT);
+            if (size >= 0 && clock_gettime(CLOCK_REALTIME, &now) < 0) fail("clock_gettime");
+            return size;
+        });
+        if (message.msg_flags & MSG_TRUNC) throw std::runtime_error("Truncated multicast datagram");
+        rx_delay_ns_ = rx_delay(message, now);
+        return count;
+    }
+#endif
     const auto count = receive_ready(fd_, timeout_ms, "recvmsg", [&] {
         return recvmsg(fd_, &message, MSG_DONTWAIT);
     });
@@ -204,7 +249,7 @@ void LoopbackSender::send(std::span<const std::uint8_t> payload) {
 detail::UdpSocket::UdpSocket() { throw std::runtime_error("IPv4 multicast requires Linux or macOS"); }
 detail::UdpSocket::~UdpSocket() = default;
 MulticastReceiver::MulticastReceiver(const std::string&, std::uint16_t, const std::string&,
-                                     std::size_t) {}
+                                     std::size_t, bool) {}
 std::span<const MulticastReceiver::Datagram>
 MulticastReceiver::receive_batch(std::size_t, int) { return {}; }
 std::size_t MulticastReceiver::receive(std::span<std::uint8_t>, int) { return 0; }

@@ -21,6 +21,8 @@ public:
     CpuCounters(const CpuCounters&) = delete;
     CpuCounters& operator=(const CpuCounters&) = delete;
 
+    // Open Linux event descriptors on the counting thread before a start barrier.
+    void prepare();
     void start();
     CpuReading stop();
 
@@ -28,6 +30,7 @@ private:
     bool active_ = false;
     CpuReading reading_;
 #if defined(__linux__)
+    bool prepared_ = false;
     std::array<int, 4> fds_{-1, -1, -1, -1};
     int leader_ = -1;
     void close_group();

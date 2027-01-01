@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(aster_native VERSION 0.10.0 LANGUAGES CXX)
+project(aster_native VERSION 0.11.0 LANGUAGES CXX)
 
 option(ASTER_BUILD_PYTHON "Build the optional Python companion" OFF)
 option(ASTER_BUILD_TESTS "Build native correctness tests" ON)
@@ -10,7 +10,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(Threads REQUIRED)
 add_library(aster_accounting STATIC src/accounting.cpp src/affinity.cpp src/cpu_counters.cpp
             src/instruments.cpp src/itch.cpp src/itch_loopback.cpp src/market_feed.cpp
-            src/moldudp.cpp src/multicast.cpp src/order_book.cpp src/recovery.cpp src/replay.cpp src/training.cpp)
+            src/moldudp.cpp src/multicast.cpp src/order_book.cpp src/recovery.cpp src/replay.cpp
+            src/scheduler_trace.cpp src/training.cpp)
 target_link_libraries(aster_accounting PUBLIC Threads::Threads)
 target_include_directories(aster_accounting PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(aster_accounting PUBLIC cxx_std_20)
@@ -42,7 +43,7 @@ set(ASTER_RECORDED_FLAGS "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${ASTER_BUILD_UPP
 
 if(ASTER_BUILD_TESTS)
   enable_testing()
-  foreach(test_name IN ITEMS affinity spsc_queue instruments
+  foreach(test_name IN ITEMS affinity spsc_queue instruments scheduler_trace
                              itch moldudp multicast recovery itch_loopback market_feed)
     add_executable(${test_name}_tests tests/test_${test_name}.cpp)
     target_link_libraries(${test_name}_tests PRIVATE aster_accounting)
@@ -89,12 +90,12 @@ if(ASTER_BUILD_PYTHON)
                          include/aster/market_feed.hpp include/aster/moldudp.hpp
                          include/aster/multicast.hpp include/aster/order_book.hpp
                          include/aster/recovery.hpp include/aster/replay.hpp
-                         include/aster/spsc_queue.hpp include/aster/training.hpp
+                         include/aster/scheduler_trace.hpp include/aster/spsc_queue.hpp include/aster/training.hpp
                          src/accounting.cpp src/affinity.cpp src/bindings.cpp src/cpu_counters.cpp
                          src/instruments.cpp src/itch.cpp src/itch_bindings.cpp src/itch_loopback.cpp
                          src/market_feed.cpp src/moldudp.cpp src/multicast.cpp
                          src/order_bindings.cpp src/replay_output.hpp
-                         src/order_book.cpp src/recovery.cpp src/replay.cpp src/training.cpp)
+                         src/order_book.cpp src/recovery.cpp src/replay.cpp src/scheduler_trace.cpp src/training.cpp)
   set(ASTER_SOURCE_HASHES "")
   foreach(source IN LISTS ASTER_SOURCE_FILES)
     set(source_path "${CMAKE_CURRENT_SOURCE_DIR}/${source}")

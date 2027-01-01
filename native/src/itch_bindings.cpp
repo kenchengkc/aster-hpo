@@ -4,6 +4,7 @@
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
+#include <algorithm>
 
 namespace nb = nanobind;
 namespace {
@@ -70,16 +71,40 @@ nb::dict receive(const std::string& group, std::uint16_t port, const std::string
     return out;
 }
 
+nb::dict thread_profile(const feed::ThreadProfile& thread, std::uint64_t start) {
+    python::Buffer intervals;
+    intervals.reserve(3 * thread.scheduler.intervals.size());
+    const auto stop = start + thread.elapsed_ns;
+    for (const auto& sw : thread.scheduler.intervals) {
+        // Exclude startup and teardown, and express switch times relative to replay start.
+        const auto out = std::max(sw.out_ns, start);
+        const auto in = std::min(sw.in_ns, stop);
+        if (out >= in) continue;
+        intervals.push_back(out - start);
+        intervals.push_back(in - start);
+        intervals.push_back(sw.preempted);
+    }
+    nb::dict result;
+    result["cpu"] = python::cpu_reading(thread.cpu);
+    result["elapsed_ns"] = thread.elapsed_ns;
+    result["trace_status"] = thread.scheduler.status;
+    result["switches"] = python::array(std::move(intervals), 3);
+    return result;
+}
+
 nb::dict measure(Tape data, std::uint64_t start_ns, std::uint32_t speed, bool multicast,
                  bool capture, std::size_t batch_size, std::size_t drop_every,
                  const feed::RecoveryServer& recovery, std::size_t max_messages,
-                 std::int64_t max_wait_ns, bool adaptive, bool drain) {
+                 std::int64_t max_wait_ns, bool adaptive, bool drain,
+                 int sender_cpu, int receiver_cpu, bool diagnose) {
     feed::Measurement run;
+    feed::LoopProfile profile;
+    feed::LoopOptions options{sender_cpu, receiver_cpu, diagnose ? &profile : nullptr};
     {
         nb::gil_scoped_release release;
         run = feed::measure_itch({data.data(), data.size()}, start_ns, speed, multicast, capture,
                                  batch_size, drop_every, recovery, max_messages, max_wait_ns,
-                                 adaptive, drain);
+                                 adaptive, drain, options);
     }
     auto out = stats(run);
     out["result"] = output(std::move(run.result), capture);
@@ -91,6 +116,12 @@ nb::dict measure(Tape data, std::uint64_t start_ns, std::uint32_t speed, bool mu
     out["max_hold_ns"] = run.max_hold_ns;
     out["total_hold_ns"] = run.total_hold_ns;
     out["latency_ns"] = python::array(std::move(run.latency_ns), 1);
+    if (diagnose) {
+        out["sender"] = thread_profile(profile.sender, profile.start_ns);
+        out["receiver"] = thread_profile(profile.receiver, profile.start_ns);
+        out["rx_delay_ns"] = python::array(std::move(profile.rx_delay_ns), 1);
+        out["message_due_ns"] = python::array(std::move(profile.message_due_ns), 1);
+    }
     return out;
 }
 
@@ -122,5 +153,6 @@ void bind_itch(nb::module_& module) {
                nb::arg("speed"), nb::arg("multicast"), nb::arg("capture"),
                nb::arg("batch_size") = 1, nb::arg("drop_every") = 0, nb::arg("recovery") = nb::none(),
                nb::arg("max_messages") = 1, nb::arg("max_wait_ns") = 0,
-               nb::arg("adaptive") = false, nb::arg("drain") = false);
+               nb::arg("adaptive") = false, nb::arg("drain") = false,
+               nb::arg("sender_cpu") = -1, nb::arg("receiver_cpu") = -1, nb::arg("diagnose") = false);
 }

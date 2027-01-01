@@ -1,6 +1,7 @@
 #pragma once
 
 #include "aster/itch.hpp"
+#include "aster/itch_loopback.hpp"
 #include "aster/replay.hpp"
 
 #include <array>
@@ -66,7 +67,7 @@ Measurement measure_itch(itch::Bytes frames, std::uint64_t start_ns, std::uint32
                          bool multicast, bool capture, std::size_t batch_size = 1,
                          std::size_t drop_every = 0, const RecoveryServer& recovery = std::nullopt,
                          std::size_t max_messages = 1, std::int64_t max_wait_ns = 0,
-                         bool adaptive = false, bool drain = false);
+                         bool adaptive = false, bool drain = false, LoopOptions options = {});
 
 struct LossProbe {
     std::size_t sent = 0, received = 0, duplicates = 0, batches = 0;

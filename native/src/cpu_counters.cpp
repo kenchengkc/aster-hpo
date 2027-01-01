@@ -50,12 +50,11 @@ CpuCounters::~CpuCounters() {
 #endif
 }
 
-void CpuCounters::start() {
+void CpuCounters::prepare() {
     if (active_) throw std::logic_error("Counter measurement already started");
-    active_ = true;
-#if defined(__APPLE__)
-    reading_ = snapshot();
-#elif defined(__linux__)
+#if defined(__linux__)
+    if (prepared_) return;
+    prepared_ = true;
     reading_ = {};
     reading_.source = "perf_event_open";
     reading_.status = "unavailable";
@@ -79,6 +78,16 @@ void CpuCounters::start() {
             leader_ = fds_[i];
         }
     }
+#endif
+}
+
+void CpuCounters::start() {
+    prepare();
+    active_ = true;
+#if defined(__APPLE__)
+    reading_ = snapshot();
+#elif defined(__linux__)
+    prepared_ = false;
     if (leader_ >= 0 && ioctl(leader_, PERF_EVENT_IOC_ENABLE, PERF_IOC_FLAG_GROUP) < 0) {
         reading_.status = "read_error";
         close_group();

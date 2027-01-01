@@ -9,6 +9,7 @@ int main() {
         aster::CpuCounters counters;
         for (int pass = 0; pass < 2; ++pass) {
             volatile std::uint64_t n = 1;
+            if (pass == 1) counters.prepare();
             counters.start();
             for (int i = 0; i < 100000; ++i) n = n * 5 + 1;
             const auto result = counters.stop();

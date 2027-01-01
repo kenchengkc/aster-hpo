@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <system_error>
+#include <thread>
 #include <type_traits>
 
 using aster::feed::LoopbackSender;
@@ -35,12 +37,48 @@ void invalid_inputs() {
     reject([] { MulticastReceiver receiver(std::string(group) + '\0' + "bad", 0, loopback); });
     reject([] { MulticastReceiver receiver(group, 0, loopback, 0); });
     reject([] { MulticastReceiver receiver(group, 0, loopback, 65); });
+    reject([] { MulticastReceiver receiver(group, 0, loopback, 2, true); });
 #if !defined(__linux__)
     reject([] { MulticastReceiver receiver(group, 0, loopback, 2); });
+    reject([] { MulticastReceiver receiver(group, 0, loopback, 1, true); });
 #endif
     reject([] { LoopbackSender sender("224.0.0.1", 5555); });
     reject([] { LoopbackSender sender(group, 0); });
 }
+
+void no_timestamp(const MulticastReceiver& receiver) {
+    try {
+        receiver.last_rx_delay_ns();
+    } catch (const std::logic_error&) {
+        return;
+    }
+    throw std::runtime_error("Reported an unmeasured multicast delay");
+}
+
+#if defined(__linux__)
+void timestamps() {
+    using namespace std::chrono;
+    MulticastReceiver receiver(group, 0, loopback, 1, true);
+    no_timestamp(receiver);
+    LoopbackSender sender(group, receiver.port());
+    std::array<std::uint8_t, 16> payload{}, buffer{};
+    // Leave a packet queued so a timestamp taken only on dequeue would miss the wait.
+    sender.send(payload);
+    const auto queued = system_clock::now();
+    std::this_thread::sleep_for(milliseconds(2));
+    const auto waited = duration_cast<nanoseconds>(system_clock::now() - queued).count();
+    const auto packets = receiver.receive_batch(1, 1000);
+    if (packets.size() != 1 || packets.front().size() != payload.size() ||
+        receiver.last_rx_delay_ns() < waited)
+        throw std::runtime_error("Kernel timestamp missed time in the socket queue");
+
+    const auto start = system_clock::now();
+    sender.send(payload);
+    if (receiver.receive(buffer, 1000) != payload.size() ||
+        receiver.last_rx_delay_ns() > duration_cast<nanoseconds>(system_clock::now() - start).count())
+        throw std::runtime_error("Stale multicast timestamp");
+}
+#endif
 
 void exchange() {
     MulticastReceiver receiver(group, 0, loopback);
@@ -75,6 +113,7 @@ void exchange() {
     sender.send(payload);
     if (receiver.receive(buffer, 1000) != payload.size() || buffer != payload)
         throw std::runtime_error("Receiver failed after timeout");
+    no_timestamp(receiver);
 }
 
 void batches(std::size_t capacity) {
@@ -119,6 +158,7 @@ int main() {
         batches(1);
 #if defined(__linux__)
         batches(4);
+        timestamps();
 #endif
     } catch (const std::system_error& error) {
         std::cerr << error.what() << '\n';

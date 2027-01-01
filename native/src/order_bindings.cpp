@@ -171,16 +171,7 @@ nb::dict measure(Events tape, std::string_view prices, std::string_view layout,
     }
     const auto policy = replay.finish();
     nb::dict result;
-    if (!sample) {
-        nb::dict cpu;
-        cpu["source"] = reading.source;
-        cpu["status"] = reading.status;
-        cpu["cycles"] = reading.cycles;
-        cpu["instructions"] = reading.instructions;
-        cpu["cache_misses"] = reading.cache_misses;
-        cpu["branch_misses"] = reading.branch_misses;
-        result["cpu"] = cpu;
-    }
+    if (!sample) result["cpu"] = python::cpu_reading(reading);
     result["setup_ns"] = setup;
     result["elapsed_ns"] = duration;
     result["latency_ns"] = array(std::move(latency), 1);
